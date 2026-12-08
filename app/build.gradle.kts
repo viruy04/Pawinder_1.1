@@ -119,5 +119,5 @@ tasks.register<Pmd>("pmdMain") {
         "category/java/errorprone.xml",    // вероятные ошибки
         "category/java/bestpractices.xml"  // плохие практики
     )
-    ignoreFailures = true        // пока не ронять сборку
+    ignoreFailures = false        // ронять сборку
 }

@@ -20,6 +20,9 @@ import retrofit2.Response;
 public class RegisterActivity extends AppCompatActivity {
 
     private static final int MIN_PASSWORD_LENGTH = 6;
+    private static final int MAX_FIELD_LENGTH = 45;
+    private static final int HTTP_BAD_REQUEST = 400;
+    private static final int HTTP_CONFLICT = 409;
 
     private EditText etLogin;
     private EditText etEmail;
@@ -53,11 +56,11 @@ public class RegisterActivity extends AppCompatActivity {
             etLogin.setError("Введите логин");
             return;
         }
-        if (nickname.length() > 45) {
-            etLogin.setError("Не больше 45 символов");
+        if (nickname.length() > MAX_FIELD_LENGTH) {
+            etLogin.setError("Не больше " + MAX_FIELD_LENGTH + " символов");
             return;
         }
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || email.length() > 45) {
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || email.length() > MAX_FIELD_LENGTH) {
             etEmail.setError("Введите корректную почту");
             return;
         }
@@ -88,9 +91,9 @@ public class RegisterActivity extends AppCompatActivity {
                                                     | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                                     startActivity(intent);
                                     finish();
-                                } else if (response.code() == 409) {
+                                } else if (response.code() == HTTP_CONFLICT) {
                                     toast("Логин или почта уже заняты");
-                                } else if (response.code() == 400) {
+                                } else if (response.code() == HTTP_BAD_REQUEST) {
                                     toast("Проверьте введённые данные");
                                 } else {
                                     toast("Ошибка сервера: " + response.code());

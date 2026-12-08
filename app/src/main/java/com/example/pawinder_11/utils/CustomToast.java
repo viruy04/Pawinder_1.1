@@ -1,7 +1,9 @@
 package com.example.pawinder_11.utils;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.view.Gravity;
+import android.view.InflateException;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -45,7 +47,7 @@ public class CustomToast {
             toast.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, yOffset);
 
             toast.show();
-        } catch (Exception e) {
+        } catch (InflateException | Resources.NotFoundException | IllegalStateException e) {
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
         }
     }

@@ -34,6 +34,9 @@ import retrofit2.Response;
 
 public class SwipeFragment extends Fragment {
 
+    private static final int TAP_SLOP_PX = 15;
+    private static final int SWIPE_THRESHOLD_PX = 250;
+
     private View progressBar;
     private View contentContainer;
     private CardView petCardView;
@@ -51,8 +54,9 @@ public class SwipeFragment extends Fragment {
     private String currentPhotoUrl = ""; // Для хранения текущей ссылки на фото
 
     // Переменные для свайпа
-    private float dX, dY;
-    private float startX, startY;
+    private float dX;
+    private float startX;
+    private float startY;
 
     public SwipeFragment() {
         super(R.layout.fragment_swipe);
@@ -306,7 +310,6 @@ public class SwipeFragment extends Fragment {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
                     dX = v.getX() - event.getRawX();
-                    dY = v.getY() - event.getRawY();
                     startX = event.getRawX();
                     startY = event.getRawY();
 
@@ -319,7 +322,7 @@ public class SwipeFragment extends Fragment {
                     float deltaYMove = Math.abs(event.getRawY() - startY);
 
                     // Если палец сдвинулся больше чем на 15 пикселей — это свайп, отменяем зажим
-                    if (deltaXMove > 15 || deltaYMove > 15) {
+                    if (deltaXMove > TAP_SLOP_PX || deltaYMove > TAP_SLOP_PX) {
                         handler.removeCallbacks(longPressRunnable);
                     }
 
@@ -334,7 +337,7 @@ public class SwipeFragment extends Fragment {
                     handler.removeCallbacks(longPressRunnable);
 
                     float deltaX = event.getRawX() - startX;
-                    if (Math.abs(deltaX) > 250) {
+                    if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
                         swipeCard(deltaX > 0);
                     } else {
                         v.animate()
@@ -345,8 +348,10 @@ public class SwipeFragment extends Fragment {
                                 .start();
                     }
                     return true;
+
+                default:
+                    return false;
             }
-            return false;
         });
     }
 

@@ -1,5 +1,7 @@
 package com.example.pawinder_11.model;
 
+/** Поля читаются Gson через рефлексию при сериализации тела запроса. */
+@SuppressWarnings("PMD.UnusedPrivateField")
 public class SwipeRequest {
     private int userId;
     private int petId;

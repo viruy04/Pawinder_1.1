@@ -54,6 +54,8 @@ public final class FeedLogic {
         return NETWORK_ERROR_PREFIX + ": " + message;
     }
 
+    // Намеренно ловим RuntimeException: при любом сбое обработки список должен остаться прежним.
+    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public static <T> boolean replaceItemsSafely(List<T> target, List<? extends T> source) {
         try {
             List<T> newItems = new ArrayList<>(source);

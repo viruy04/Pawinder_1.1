@@ -1,8 +1,13 @@
 package com.example.pawinder_11.model;
 
+import com.google.gson.annotations.SerializedName;
+
 public class City {
     private int id_city;
-    private String city;
+
+    @SerializedName("city")
+    private String cityName;
+
     private int id_country;
 
     public int getId() {
@@ -10,7 +15,7 @@ public class City {
     }
 
     public String getCity() {
-        return city;
+        return cityName;
     }
 
     public int getIdCountry() {

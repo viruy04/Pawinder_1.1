@@ -19,6 +19,8 @@ import retrofit2.Response;
 
 public class LoginActivity extends AppCompatActivity {
 
+    private static final int HTTP_UNAUTHORIZED = 401;
+
     private EditText etLogin;
     private EditText etPassword;
     private MaterialButton btnLogin;
@@ -72,7 +74,7 @@ public class LoginActivity extends AppCompatActivity {
                                                     | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                                     startActivity(intent);
                                     finish();
-                                } else if (response.code() == 401) {
+                                } else if (response.code() == HTTP_UNAUTHORIZED) {
                                     toast("Неверный логин или пароль");
                                 } else {
                                     toast("Ошибка сервера: " + response.code());
