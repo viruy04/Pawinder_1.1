@@ -392,7 +392,10 @@ public class FavoritesFragment extends Fragment {
                                                         && response.body() != null) {
                                                     cities.clear();
                                                     cities.addAll(response.body());
-                                                    bindCities(spCity, cities, cityToSelect.getAndSet(null));
+                                                    bindCities(
+                                                            spCity,
+                                                            cities,
+                                                            cityToSelect.getAndSet(null));
                                                 }
                                             }
 

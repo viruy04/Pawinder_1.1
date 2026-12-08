@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 
 public class Country {
     private int id_country;
+
     @SerializedName("country")
     private String countryName;
 

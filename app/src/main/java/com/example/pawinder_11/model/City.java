@@ -4,8 +4,10 @@ import com.google.gson.annotations.SerializedName;
 
 public class City {
     private int id_city;
+
     @SerializedName("city")
     private String cityName;
+
     private int id_country;
 
     public int getId() {
