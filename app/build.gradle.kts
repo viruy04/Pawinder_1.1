@@ -76,6 +76,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    lint {
+        abortOnError = true
+        error += "DefaultLocale"
+        baseline = file("lint-baseline.xml")
+    }
 }
 
 dependencies {
@@ -94,5 +100,4 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
-    implementation("com.google.android.material:material:1.12.0")
 }
