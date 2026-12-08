@@ -28,7 +28,11 @@ public class MainActivity extends AppCompatActivity {
     // 0 — Лента
     // 1 — Свайпы
     // 2 — Избранное
-    private int currentPage = 0;
+    private static final int PAGE_FEED = 0;
+    private static final int PAGE_SWIPE = 1;
+    private static final int PAGE_FAVORITES = 2;
+
+    private int currentPage = PAGE_FEED;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -124,14 +128,14 @@ public class MainActivity extends AppCompatActivity {
                             @Override
                             public void handleOnBackPressed() {
 
-                                if (currentPage == 2) {
+                                if (currentPage == PAGE_FAVORITES) {
 
                                     // Избранное → Свайпы
                                     currentPage = 1;
 
                                     bottomNavigation.setSelectedItemId(R.id.nav_swipe);
 
-                                } else if (currentPage == 1) {
+                                } else if (currentPage == PAGE_SWIPE) {
 
                                     // Свайпы → Лента
                                     currentPage = 0;

@@ -30,15 +30,16 @@ import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class FavoritesFragment extends Fragment {
 
-    // ===== ПОДКЛЮЧЕННЫЕ КАРТИНКИ АВАТАРОК ДЛЯ ТОСТОВ =====
-    private static final int TOAST_AVATAR_ERROR = R.drawable.error; // Для ошибок
-    private static final int TOAST_AVATAR_INFO = R.drawable.sms; // Для уведомлений и загрузок
+    private static final String MSG_LOADING = "Загрузка…";
+    private static final String MSG_NO_CONNECTION = "Нет связи с сервером";
+    private static final int HTTP_BAD_REQUEST = 400;
 
     private ImageView avatar;
     private TextView tvNickname;
@@ -139,7 +140,7 @@ public class FavoritesFragment extends Fragment {
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
-        showFavoritesMessage("Загрузка…");
+        showFavoritesMessage(MSG_LOADING);
         ApiClient.getApi()
                 .getFavorites(userId)
                 .enqueue(
@@ -159,7 +160,7 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onFailure(Call<List<Pet>> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showFavoritesMessage("Нет связи с сервером");
+                                showFavoritesMessage(MSG_NO_CONNECTION);
                             }
                         });
     }
@@ -231,7 +232,7 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onFailure(Call<Void> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showErrorToast("Нет связи с сервером");
+                                showErrorToast(MSG_NO_CONNECTION);
                             }
                         });
     }
@@ -248,10 +249,10 @@ public class FavoritesFragment extends Fragment {
     // ---------- Профиль ----------
 
     private void showProfileLoadingState() {
-        tvName.setText("Загрузка…");
+        tvName.setText(MSG_LOADING);
         tvSurname.setText("");
-        tvEmail.setText("Загрузка…");
-        tvCountry.setText("Загрузка…");
+        tvEmail.setText(MSG_LOADING);
+        tvCountry.setText(MSG_LOADING);
         tvCity.setText("");
     }
 
@@ -289,8 +290,8 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showProfileErrorState("Нет связи с сервером");
-                                showErrorToast("Нет связи с сервером");
+                                showProfileErrorState(MSG_NO_CONNECTION);
+                                showErrorToast(MSG_NO_CONNECTION);
                             }
                         });
     }
@@ -365,7 +366,7 @@ public class FavoritesFragment extends Fragment {
 
         List<Country> countries = new ArrayList<>();
         List<City> cities = new ArrayList<>();
-        Integer[] cityToSelect = {profile.getIdCity()};
+        AtomicReference<Integer> cityToSelect = new AtomicReference<>(profile.getIdCity());
 
         spCountry.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
@@ -391,8 +392,7 @@ public class FavoritesFragment extends Fragment {
                                                         && response.body() != null) {
                                                     cities.clear();
                                                     cities.addAll(response.body());
-                                                    bindCities(spCity, cities, cityToSelect[0]);
-                                                    cityToSelect[0] = null;
+                                                    bindCities(spCity, cities, cityToSelect.getAndSet(null));
                                                 }
                                             }
 
@@ -507,7 +507,7 @@ public class FavoritesFragment extends Fragment {
                                 if (response.isSuccessful() && response.body() != null) {
                                     profile = response.body();
                                     bindProfile();
-                                } else if (response.code() == 400) {
+                                } else if (response.code() == HTTP_BAD_REQUEST) {
                                     showErrorToast("Проверьте введённые данные");
                                 } else {
                                     showErrorToast("Ошибка сервера: " + response.code());
@@ -517,7 +517,7 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showErrorToast("Нет связи с сервером");
+                                showErrorToast(MSG_NO_CONNECTION);
                             }
                         });
     }
