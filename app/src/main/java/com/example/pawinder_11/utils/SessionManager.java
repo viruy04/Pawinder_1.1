@@ -2,7 +2,6 @@ package com.example.pawinder_11.utils;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import com.example.pawinder_11.model.User;
 
 /** Хранит id вошедшего пользователя на устройстве. */

@@ -9,17 +9,14 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.R;
-import com.example.pawinder_11.utils.TranslationManager;
+import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.model.Pet;
-
+import com.example.pawinder_11.utils.TranslationManager;
 import java.util.List;
 
 public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder> {
@@ -54,33 +51,38 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
         holder.ivPhotoBg.setVisibility(View.INVISIBLE);
 
         // 2. Запускаем перевод через DeepL
-        TranslationManager.translateText(context, petName, new TranslationManager.TranslationCallback() {
-            @Override
-            public void onSuccess(String translatedText) {
-                if (petName.equals(holder.tvName.getTag())) {
-                    holder.tvName.setText(translatedText);
-                    holder.progressBarItem.setVisibility(View.GONE);
-                    holder.tvName.setVisibility(View.VISIBLE);
-                    holder.ivPhoto.setVisibility(View.VISIBLE);
-                    holder.ivPhotoBg.setVisibility(View.VISIBLE);
-                }
-            }
-            @Override
-            public void onError(Throwable t) {
-                if (petName.equals(holder.tvName.getTag())) {
-                    holder.tvName.setText(petName);
-                    holder.progressBarItem.setVisibility(View.GONE);
-                    holder.tvName.setVisibility(View.VISIBLE);
-                    holder.ivPhoto.setVisibility(View.VISIBLE);
-                    holder.ivPhotoBg.setVisibility(View.VISIBLE);
-                }
-            }
-        });
+        TranslationManager.translateText(
+                context,
+                petName,
+                new TranslationManager.TranslationCallback() {
+                    @Override
+                    public void onSuccess(String translatedText) {
+                        if (petName.equals(holder.tvName.getTag())) {
+                            holder.tvName.setText(translatedText);
+                            holder.progressBarItem.setVisibility(View.GONE);
+                            holder.tvName.setVisibility(View.VISIBLE);
+                            holder.ivPhoto.setVisibility(View.VISIBLE);
+                            holder.ivPhotoBg.setVisibility(View.VISIBLE);
+                        }
+                    }
+
+                    @Override
+                    public void onError(Throwable t) {
+                        if (petName.equals(holder.tvName.getTag())) {
+                            holder.tvName.setText(petName);
+                            holder.progressBarItem.setVisibility(View.GONE);
+                            holder.tvName.setVisibility(View.VISIBLE);
+                            holder.ivPhoto.setVisibility(View.VISIBLE);
+                            holder.ivPhotoBg.setVisibility(View.VISIBLE);
+                        }
+                    }
+                });
 
         // 3. Glide загружает картинку в фоне (пока крутится прогресс-бар перевода)
-        String photoUrl = FeedLogicProvider.getInstance().resolvePhotoUrl(
-                pet.getPhotoUrl(),
-                "https://pawinder-server.onrender.com/");
+        String photoUrl =
+                FeedLogicProvider.getInstance()
+                        .resolvePhotoUrl(
+                                pet.getPhotoUrl(), "https://pawinder-server.onrender.com/");
         if (photoUrl != null) {
             Glide.with(context)
                     .load(photoUrl)

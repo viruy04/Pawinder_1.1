@@ -4,24 +4,21 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.TextView;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
-
-import com.example.pawinder_11.ui.auth.LoginActivity;
-import com.example.pawinder_11.utils.AppInfo;
-import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.BuildConfig;
+import com.example.pawinder_11.R;
+import com.example.pawinder_11.ui.auth.LoginActivity;
 import com.example.pawinder_11.ui.favorites.FavoritesFragment;
 import com.example.pawinder_11.ui.feed.FeedFragment;
-import com.example.pawinder_11.utils.LanguageManager;
-import com.example.pawinder_11.R;
-import com.example.pawinder_11.utils.ReglamentReader;
 import com.example.pawinder_11.ui.swipe.SwipeFragment;
+import com.example.pawinder_11.utils.AppInfo;
+import com.example.pawinder_11.utils.LanguageManager;
+import com.example.pawinder_11.utils.ReglamentReader;
+import com.example.pawinder_11.utils.SessionManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
@@ -73,7 +70,8 @@ public class MainActivity extends AppCompatActivity {
                     btnLanguage.setText(selectedLang.toUpperCase(Locale.ROOT));
 
                     // Находим ТЕКУЩИЙ открытый экран
-                    Fragment currentFragment = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+                    Fragment currentFragment =
+                            getSupportFragmentManager().findFragmentById(R.id.fragment_container);
 
                     // Вызываем обновление текста прямо на нем, НЕ сбрасывая карточку
                     if (currentFragment instanceof SwipeFragment) {
@@ -95,7 +93,6 @@ public class MainActivity extends AppCompatActivity {
 
         // Нижняя навигация
         bottomNavigation.setOnItemSelectedListener(item -> {
-
             if (item.getItemId() == R.id.nav_feed) {
 
                 currentPage = 0;
@@ -119,37 +116,35 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Кнопка "Назад"
-        getOnBackPressedDispatcher().addCallback(this,
-                new OnBackPressedCallback(true) {
+        getOnBackPressedDispatcher()
+                .addCallback(
+                        this,
+                        new OnBackPressedCallback(true) {
 
-                    @Override
-                    public void handleOnBackPressed() {
+                            @Override
+                            public void handleOnBackPressed() {
 
-                        if (currentPage == 2) {
+                                if (currentPage == 2) {
 
-                            // Избранное → Свайпы
-                            currentPage = 1;
+                                    // Избранное → Свайпы
+                                    currentPage = 1;
 
-                            bottomNavigation.setSelectedItemId(
-                                    R.id.nav_swipe
-                            );
+                                    bottomNavigation.setSelectedItemId(R.id.nav_swipe);
 
-                        } else if (currentPage == 1) {
+                                } else if (currentPage == 1) {
 
-                            // Свайпы → Лента
-                            currentPage = 0;
+                                    // Свайпы → Лента
+                                    currentPage = 0;
 
-                            bottomNavigation.setSelectedItemId(
-                                    R.id.nav_feed
-                            );
+                                    bottomNavigation.setSelectedItemId(R.id.nav_feed);
 
-                        } else {
+                                } else {
 
-                            // Лента → выход
-                            finish();
-                        }
-                    }
-                });
+                                    // Лента → выход
+                                    finish();
+                                }
+                            }
+                        });
     }
 
     private void openFragment(Fragment fragment) {

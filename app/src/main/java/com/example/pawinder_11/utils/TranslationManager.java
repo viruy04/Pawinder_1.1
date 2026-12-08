@@ -2,10 +2,8 @@ package com.example.pawinder_11.utils;
 
 import android.content.Context;
 import android.util.Log;
-
 import com.example.pawinder_11.api.MyMemoryClient;
 import com.example.pawinder_11.model.MyMemoryResponse;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -16,6 +14,7 @@ public class TranslationManager {
 
     public interface TranslationCallback {
         void onSuccess(String translatedText);
+
         void onError(Throwable t);
     }
 
@@ -36,30 +35,42 @@ public class TranslationManager {
             langPair = "en|ru";
         }
 
-        MyMemoryClient.getApi().translateText(text, langPair, APP_EMAIL).enqueue(new Callback<MyMemoryResponse>() {
-            @Override
-            public void onResponse(Call<MyMemoryResponse> call, Response<MyMemoryResponse> response) {
-                if (response.isSuccessful() && response.body() != null &&
-                        response.body().getResponseData() != null) {
+        MyMemoryClient.getApi()
+                .translateText(text, langPair, APP_EMAIL)
+                .enqueue(
+                        new Callback<MyMemoryResponse>() {
+                            @Override
+                            public void onResponse(
+                                    Call<MyMemoryResponse> call,
+                                    Response<MyMemoryResponse> response) {
+                                if (response.isSuccessful()
+                                        && response.body() != null
+                                        && response.body().getResponseData() != null) {
 
-                    String translated = response.body().getResponseData().getTranslatedText();
-                    if (translated != null && !translated.trim().isEmpty()) {
-                        callback.onSuccess(translated);
-                    } else {
-                        callback.onSuccess(text);
-                    }
-                } else {
-                    Log.e("MyMemory_API", "Ошибка MyMemory HTTP " + response.code());
-                    callback.onSuccess(text);
-                }
-            }
+                                    String translated =
+                                            response.body().getResponseData().getTranslatedText();
+                                    if (translated != null && !translated.trim().isEmpty()) {
+                                        callback.onSuccess(translated);
+                                    } else {
+                                        callback.onSuccess(text);
+                                    }
+                                } else {
+                                    Log.e(
+                                            "MyMemory_API",
+                                            "Ошибка MyMemory HTTP " + response.code());
+                                    callback.onSuccess(text);
+                                }
+                            }
 
-            @Override
-            public void onFailure(Call<MyMemoryResponse> call, Throwable t) {
-                Log.e("MyMemory_API", "Сетевая ошибка MyMemory: " + t.getMessage(), t);
-                callback.onSuccess(text);
-            }
-        });
+                            @Override
+                            public void onFailure(Call<MyMemoryResponse> call, Throwable t) {
+                                Log.e(
+                                        "MyMemory_API",
+                                        "Сетевая ошибка MyMemory: " + t.getMessage(),
+                                        t);
+                                callback.onSuccess(text);
+                            }
+                        });
     }
 
     public static void translateText(String text, TranslationCallback callback) {

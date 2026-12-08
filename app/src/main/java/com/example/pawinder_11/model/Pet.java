@@ -3,10 +3,14 @@ package com.example.pawinder_11.model;
 import com.google.gson.annotations.SerializedName;
 
 public class Pet {
-    @SerializedName(value = "id", alternate = {"id_pet"})
+    @SerializedName(
+            value = "id",
+            alternate = {"id_pet"})
     private int id;
 
-    @SerializedName(value = "apiPetId", alternate = {"api_pet_id"})
+    @SerializedName(
+            value = "apiPetId",
+            alternate = {"api_pet_id"})
     private String apiPetId;
 
     @SerializedName("name")
@@ -15,7 +19,9 @@ public class Pet {
     @SerializedName("description")
     private String description;
 
-    @SerializedName(value = "photoUrl", alternate = {"photo_url"})
+    @SerializedName(
+            value = "photoUrl",
+            alternate = {"photo_url"})
     private String photoUrl;
 
     // Геттеры
