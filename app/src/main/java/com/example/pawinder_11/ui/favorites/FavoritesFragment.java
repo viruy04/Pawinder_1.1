@@ -328,7 +328,7 @@ public class FavoritesFragment extends Fragment {
         boolean hasCity = city != null && !city.trim().isEmpty();
 
         if (hasCountry && hasCity) {
-            tvCountry.setText(country + ", ");
+            tvCountry.setText(getString(R.string.country_with_separator, country));
             tvCity.setText(city);
         } else if (hasCountry) {
             tvCountry.setText(country);
