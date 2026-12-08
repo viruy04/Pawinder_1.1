@@ -3,7 +3,9 @@ import java.io.FileInputStream
 
 plugins {
     alias(libs.plugins.android.application)
-    jacoco // плагин для покрытия
+    jacoco
+    pmd
+    id("com.diffplug.spotless") version "8.11.0"
 }
 
 val serverBaseUrl: String = providers
@@ -84,6 +86,14 @@ android {
     }
 }
 
+spotless {
+    java {
+        target("src/**/*.java")
+        googleJavaFormat().aosp()
+        removeUnusedImports()
+    }
+}
+
 dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
@@ -100,4 +110,14 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+}
+
+tasks.register<Pmd>("pmdMain") {
+    source("src/main/java")      // что проверять
+    include("**/*.java")         // только Java-файлы
+    ruleSets = listOf(
+        "category/java/errorprone.xml",    // вероятные ошибки
+        "category/java/bestpractices.xml"  // плохие практики
+    )
+    ignoreFailures = true        // пока не ронять сборку
 }

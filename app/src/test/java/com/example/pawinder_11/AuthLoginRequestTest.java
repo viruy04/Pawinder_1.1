@@ -1,9 +1,10 @@
 package com.example.pawinder_11;
 
+import static org.junit.Assert.*;
+
 import com.example.pawinder_11.model.LoginRequest;
 import com.google.gson.Gson;
 import org.junit.Test;
-import static org.junit.Assert.*;
 
 public class AuthLoginRequestTest {
 

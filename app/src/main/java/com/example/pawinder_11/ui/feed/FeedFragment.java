@@ -3,24 +3,17 @@ package com.example.pawinder_11.ui.feed;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.ProgressBar;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
-
-import com.example.pawinder_11.logic.feed.FeedLogic;
-import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.CustomToast;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -59,7 +52,6 @@ public class FeedFragment extends Fragment {
         loadPets();
     }
 
-
     private void loadPets() {
         progressBarFeed.setVisibility(View.VISIBLE);
 
@@ -77,45 +69,50 @@ public class FeedFragment extends Fragment {
         }
 
         // 2. Реальный запрос к API
-        ApiClient.getApi().getAllPets().enqueue(new Callback<List<Pet>>() {
-            @Override
-            public void onResponse(
-                    @NonNull Call<List<Pet>> call,
-                    @NonNull Response<List<Pet>> response
-            ) {
-                if (!isAdded()) return;
+        ApiClient.getApi()
+                .getAllPets()
+                .enqueue(
+                        new Callback<List<Pet>>() {
+                            @Override
+                            public void onResponse(
+                                    @NonNull Call<List<Pet>> call,
+                                    @NonNull Response<List<Pet>> response) {
+                                if (!isAdded()) return;
 
-                progressBarFeed.setVisibility(View.GONE);
+                                progressBarFeed.setVisibility(View.GONE);
 
-                // 3. Использование единого безопасного метода обновления
-                // Мы НЕ делаем petList.clear() и petList.addAll() здесь вручную!
-                // Всё это делает replaceItemsSafely внутри FeedLogic
+                                // 3. Использование единого безопасного метода обновления
+                                // Мы НЕ делаем petList.clear() и petList.addAll() здесь вручную!
+                                // Всё это делает replaceItemsSafely внутри FeedLogic
 
-                if (response.isSuccessful() && response.body() != null) {
-                    boolean updated = FeedLogic.replaceItemsSafely(petList, response.body());
+                                if (response.isSuccessful() && response.body() != null) {
+                                    boolean updated =
+                                            FeedLogic.replaceItemsSafely(petList, response.body());
 
-                    if (updated) {
-                        feedAdapter.notifyDataSetChanged();
-                    } else {
-                        CustomToast.showError(requireContext(), "Не удалось обработать данные ленты");
-                    }
-                } else {
-                    CustomToast.showError(requireContext(), "Ошибка сервера: " + response.code());
-                }
-            }
+                                    if (updated) {
+                                        feedAdapter.notifyDataSetChanged();
+                                    } else {
+                                        CustomToast.showError(
+                                                requireContext(),
+                                                "Не удалось обработать данные ленты");
+                                    }
+                                } else {
+                                    CustomToast.showError(
+                                            requireContext(), "Ошибка сервера: " + response.code());
+                                }
+                            }
 
-            @Override
-            public void onFailure(
-                    @NonNull Call<List<Pet>> call,
-                    @NonNull Throwable t
-            ) {
-                if (!isAdded()) return;
+                            @Override
+                            public void onFailure(
+                                    @NonNull Call<List<Pet>> call, @NonNull Throwable t) {
+                                if (!isAdded()) return;
 
-                Log.e("FeedFragment", "Network error", t);
-                // При сетевой ошибке мы НЕ трогаем petList, старые карточки остаются
-                handleLoadError("Ошибка сети: " + t.getMessage());
-            }
-        });
+                                Log.e("FeedFragment", "Network error", t);
+                                // При сетевой ошибке мы НЕ трогаем petList, старые карточки
+                                // остаются
+                                handleLoadError("Ошибка сети: " + t.getMessage());
+                            }
+                        });
     }
 
     private void handleLoadError(String message) {
