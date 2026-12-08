@@ -10,6 +10,7 @@ import retrofit2.Response;
 
 public class TranslationManager {
 
+    private static final String LANG_EN = "en";
     private static final String APP_EMAIL = "pawinder.app@gmail.com";
 
     public interface TranslationCallback {
@@ -29,7 +30,7 @@ public class TranslationManager {
         // Если выходим на английский интерфейс — переводим с RU на EN
         // Если выходим на русский интерфейс — переводим с EN на RU
         String langPair;
-        if ("en".equalsIgnoreCase(currentLang)) {
+        if (LANG_EN.equalsIgnoreCase(currentLang)) {
             langPair = "ru|en";
         } else {
             langPair = "en|ru";
