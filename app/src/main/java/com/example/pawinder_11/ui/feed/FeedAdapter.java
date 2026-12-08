@@ -111,7 +111,8 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
     }
 
     static class FeedViewHolder extends RecyclerView.ViewHolder {
-        ImageView ivPhoto, ivPhotoBg;
+        ImageView ivPhoto;
+        ImageView ivPhotoBg;
         TextView tvName;
         ProgressBar progressBarItem; // Объявляем ProgressBar
 
