@@ -304,8 +304,7 @@ public class FavoritesFragment extends Fragment {
         tvNickname.setText(
                 orDefault(profile.getNickname(), SessionManager.getNickname(requireContext())));
 
-        avatar.setImageResource(
-                resolveAvatarResource(profile.getAvatar(), profile.getIdAvatar()));
+        avatar.setImageResource(resolveAvatarResource(profile.getAvatar(), profile.getIdAvatar()));
 
         String name = profile.getName();
         String surname = profile.getSurname();
@@ -605,7 +604,9 @@ public class FavoritesFragment extends Fragment {
         for (Avatar option : options) {
             // аватар по умолчанию в выбор не попадает
             if (option.getImageName() != null
-                    && option.getImageName().toLowerCase(java.util.Locale.ROOT).startsWith("image_def")) {
+                    && option.getImageName()
+                            .toLowerCase(java.util.Locale.ROOT)
+                            .startsWith("image_def")) {
                 continue;
             }
             ImageView imageView = new ImageView(requireContext());
@@ -619,11 +620,10 @@ public class FavoritesFragment extends Fragment {
             params.setMargins(dpToPx(5), dpToPx(5), dpToPx(5), dpToPx(5));
             imageView.setLayoutParams(params);
 
-            imageView.setOnClickListener(
-                    v -> {
-                        dialog.dismiss();
-                        saveAvatar(option.getId());
-                    });
+            imageView.setOnClickListener(v -> {
+                dialog.dismiss();
+                saveAvatar(option.getId());
+            });
 
             grid.addView(imageView);
         }
