@@ -1,5 +1,7 @@
 package com.example.pawinder_11.api;
 
+import com.example.pawinder_11.model.Avatar;
+import com.example.pawinder_11.model.AvatarUpdateRequest;
 import com.example.pawinder_11.model.City;
 import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.LoginRequest;
@@ -40,6 +42,12 @@ public interface PawinderApi {
 
     @PUT("api/users/{id}/profile")
     Call<Profile> updateProfile(@Path("id") int userId, @Body ProfileUpdateRequest body);
+
+    @GET("api/avatars")
+    Call<List<Avatar>> getAvatars();
+
+    @PUT("api/users/{id}/avatar")
+    Call<Profile> updateAvatar(@Path("id") int userId, @Body AvatarUpdateRequest body);
 
     @GET("api/countries")
     Call<List<Country>> getCountries();
