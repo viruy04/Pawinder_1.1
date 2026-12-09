@@ -19,6 +19,8 @@ import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.model.Avatar;
+import com.example.pawinder_11.model.AvatarUpdateRequest;
 import com.example.pawinder_11.model.City;
 import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.Pet;
@@ -302,6 +304,9 @@ public class FavoritesFragment extends Fragment {
         tvNickname.setText(
                 orDefault(profile.getNickname(), SessionManager.getNickname(requireContext())));
 
+        avatar.setImageResource(
+                resolveAvatarResource(profile.getAvatar(), profile.getIdAvatar()));
+
         String name = profile.getName();
         String surname = profile.getSurname();
         boolean hasName = name != null && !name.trim().isEmpty();
@@ -527,22 +532,85 @@ public class FavoritesFragment extends Fragment {
 
     // ---------- Аватар ----------
 
+    /**
+     * Находит картинку по имени файла из таблицы avatar (с расширением или без). Если такого
+     * ресурса нет — берём image_N по id аватара, иначе картинку по умолчанию.
+     */
+    private int resolveAvatarResource(@Nullable String imageName, @Nullable Integer avatarId) {
+        if (imageName != null && !imageName.trim().isEmpty()) {
+            String resName = imageName.trim().toLowerCase(java.util.Locale.ROOT);
+            int dot = resName.lastIndexOf('.');
+            if (dot > 0) {
+                resName = resName.substring(0, dot);
+            }
+            int resId =
+                    getResources()
+                            .getIdentifier(resName, "drawable", requireContext().getPackageName());
+            if (resId != 0) {
+                return resId;
+            }
+        }
+        if (avatarId != null && avatarId >= 1 && avatarId <= avatars.length) {
+            return avatars[avatarId - 1];
+        }
+        return R.drawable.image_def;
+    }
+
     private void showAvatarChooser() {
+        if (profile == null) {
+            showInfoToast("Профиль ещё загружается");
+            return;
+        }
+        ApiClient.getApi()
+                .getAvatars()
+                .enqueue(
+                        new Callback<List<Avatar>>() {
+                            @Override
+                            public void onResponse(
+                                    Call<List<Avatar>> call, Response<List<Avatar>> response) {
+                                if (!isAdded()) return;
+                                if (response.isSuccessful()
+                                        && response.body() != null
+                                        && !response.body().isEmpty()) {
+                                    showAvatarDialog(response.body());
+                                } else {
+                                    showErrorToast("Не удалось загрузить аватары");
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Call<List<Avatar>> call, Throwable t) {
+                                if (!isAdded()) return;
+                                showErrorToast(MSG_NO_CONNECTION);
+                            }
+                        });
+    }
+
+    private void showAvatarDialog(List<Avatar> options) {
         GridLayout grid = new GridLayout(requireContext());
         grid.setColumnCount(3);
 
         int padding = dpToPx(10);
         grid.setPadding(padding, padding, padding, padding);
 
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.addView(grid);
+
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
                         .setTitle("Выберите аватар")
-                        .setView(grid)
+                        .setView(scroll)
                         .create();
 
-        for (int avatarResource : avatars) {
+        for (Avatar option : options) {
+            // аватар по умолчанию в выбор не попадает
+            if (option.getImageName() != null
+                    && option.getImageName().toLowerCase(java.util.Locale.ROOT).startsWith("image_def")) {
+                continue;
+            }
             ImageView imageView = new ImageView(requireContext());
-            imageView.setImageResource(avatarResource);
+            imageView.setImageResource(
+                    resolveAvatarResource(option.getImageName(), option.getId()));
             imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
 
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
@@ -551,15 +619,44 @@ public class FavoritesFragment extends Fragment {
             params.setMargins(dpToPx(5), dpToPx(5), dpToPx(5), dpToPx(5));
             imageView.setLayoutParams(params);
 
-            imageView.setOnClickListener(v -> {
-                avatar.setImageResource(avatarResource);
-                dialog.dismiss();
-            });
+            imageView.setOnClickListener(
+                    v -> {
+                        dialog.dismiss();
+                        saveAvatar(option.getId());
+                    });
 
             grid.addView(imageView);
         }
 
         dialog.show();
+    }
+
+    private void saveAvatar(int avatarId) {
+        int userId = SessionManager.getUserId(requireContext());
+        if (userId == -1) return;
+
+        ApiClient.getApi()
+                .updateAvatar(userId, new AvatarUpdateRequest(avatarId))
+                .enqueue(
+                        new Callback<Profile>() {
+                            @Override
+                            public void onResponse(Call<Profile> call, Response<Profile> response) {
+                                if (!isAdded()) return;
+                                if (response.isSuccessful() && response.body() != null) {
+                                    profile = response.body();
+                                    bindProfile();
+                                } else {
+                                    showErrorToast(
+                                            "Не удалось сохранить аватар: " + response.code());
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Call<Profile> call, Throwable t) {
+                                if (!isAdded()) return;
+                                showErrorToast(MSG_NO_CONNECTION);
+                            }
+                        });
     }
 
     private int dpToPx(int dp) {
