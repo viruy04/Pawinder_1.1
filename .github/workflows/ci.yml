@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "master", "kazakova", "ponamaryova" ]
+    branches: [ "main", "master", "kazakova", "ponomaryova" ]
     tags: [ '*-pz*' ]
   pull_request:
     branches: [ "main", "master" ]
