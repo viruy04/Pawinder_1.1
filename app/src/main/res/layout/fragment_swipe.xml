@@ -51,6 +51,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRestartSwipes"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Показать пропущенных снова"
+        android:textAllCaps="false"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/tvSwipeEmpty"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- Индикатор загрузки -->
     <com.example.pawinder_11.ui.common.PawLoaderView
         android:id="@+id/progressBar"

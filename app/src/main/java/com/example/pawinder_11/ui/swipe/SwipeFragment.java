@@ -78,6 +78,7 @@ public class SwipeFragment extends Fragment {
     private View btnSwipeFilters;
     private View btnSmartMode;
     private TextView tvSwipeEmpty;
+    private View btnRestartSwipes;
 
     // Настройки и история умного подбора хранятся отдельно для каждого пользователя.
     private static final String SMART_PREFS = "smart_pet_recommendations";
@@ -125,12 +126,21 @@ public class SwipeFragment extends Fragment {
         btnSwipeFilters = view.findViewById(R.id.btnSwipeFilters);
         btnSmartMode = view.findViewById(R.id.btnSmartMode);
         tvSwipeEmpty = view.findViewById(R.id.tvSwipeEmpty);
+        btnRestartSwipes = view.findViewById(R.id.btnRestartSwipes);
         currentUserId = SessionManager.getUserId(requireContext());
         smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
         smartModeEnabled = smartPrefs.getBoolean(userKey("enabled"), false);
+        restoreSwipeFilters();
         updateSmartButton();
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
         btnSmartMode.setOnClickListener(v -> showSmartModeDialog());
+        btnRestartSwipes.setOnClickListener(v -> {
+            if (smartPrefs != null) {
+                // Повторно показываем только пропущенных; лайкнутые остаются исключёнными.
+                smartPrefs.edit().remove(historyKey("swipe_seen_ids")).apply();
+            }
+            applySwipeFilters();
+        });
 
         btnDislike = view.findViewById(R.id.btnDislike);
         btnLike = view.findViewById(R.id.btnLike);
@@ -158,8 +168,8 @@ public class SwipeFragment extends Fragment {
                                         && response.body() != null
                                         && !response.body().isEmpty()) {
                                     allPets = response.body();
-                                    applySwipeFilters();
                                     preloadAllPetImages();
+                                    loadFavoriteIdsThenShow();
                                 } else {
                                     progressBar.setVisibility(View.GONE);
                                     if (getContext() != null) {
@@ -179,6 +189,102 @@ public class SwipeFragment extends Fragment {
                                 }
                             }
                         });
+    }
+
+    private String historyKey(String suffix) {
+        return "user_" + currentUserId + "_" + suffix;
+    }
+
+    private Set<String> readIdSet(String key) {
+        if (smartPrefs == null) return new HashSet<>();
+        return new HashSet<>(smartPrefs.getStringSet(historyKey(key), new HashSet<>()));
+    }
+
+    private void saveIdSet(String key, Set<String> ids) {
+        if (smartPrefs != null) {
+            smartPrefs.edit().putStringSet(historyKey(key), new HashSet<>(ids)).apply();
+        }
+    }
+
+    private boolean isAlreadySeenOrLiked(Pet pet) {
+        if (pet == null) return true;
+        String id = String.valueOf(pet.getId());
+        return readIdSet("swipe_seen_ids").contains(id)
+                || readIdSet("swipe_liked_ids").contains(id);
+    }
+
+    private void markCurrentPetSeen(boolean liked) {
+        if (petList == null || currentIndex < 0 || currentIndex >= petList.size()) return;
+        Pet pet = petList.get(currentIndex);
+        String id = String.valueOf(pet.getId());
+        Set<String> seen = readIdSet("swipe_seen_ids");
+        seen.add(id);
+        saveIdSet("swipe_seen_ids", seen);
+        if (liked) {
+            Set<String> likedIds = readIdSet("swipe_liked_ids");
+            likedIds.add(id);
+            saveIdSet("swipe_liked_ids", likedIds);
+        }
+    }
+
+    /** Старые лайки из серверного избранного тоже исключаются из свайпов. */
+    private void loadFavoriteIdsThenShow() {
+        if (!isAdded() || currentUserId == -1) {
+            applySwipeFilters();
+            return;
+        }
+        ApiClient.getApi()
+                .getFavorites(currentUserId)
+                .enqueue(
+                        new Callback<List<Pet>>() {
+                            @Override
+                            public void onResponse(
+                                    Call<List<Pet>> call, Response<List<Pet>> response) {
+                                if (!isAdded()) return;
+                                if (response.isSuccessful() && response.body() != null) {
+                                    Set<String> liked = readIdSet("swipe_liked_ids");
+                                    Set<String> seen = readIdSet("swipe_seen_ids");
+                                    for (Pet favorite : response.body()) {
+                                        String id = String.valueOf(favorite.getId());
+                                        liked.add(id);
+                                        seen.add(id);
+                                    }
+                                    saveIdSet("swipe_liked_ids", liked);
+                                    saveIdSet("swipe_seen_ids", seen);
+                                }
+                                applySwipeFilters();
+                            }
+
+                            @Override
+                            public void onFailure(Call<List<Pet>> call, Throwable t) {
+                                Log.w(
+                                        "SWIPE_HISTORY",
+                                        "Не удалось загрузить избранное; используется локальная история",
+                                        t);
+                                if (isAdded()) applySwipeFilters();
+                            }
+                        });
+    }
+
+    private void restoreSwipeFilters() {
+        if (smartPrefs == null) return;
+        selectedType = smartPrefs.getString(userKey("filter_type"), "Любой");
+        selectedSex = smartPrefs.getString(userKey("filter_sex"), "Любой");
+        selectedAge = smartPrefs.getString(userKey("filter_age"), "Любой");
+        selectedBreed = smartPrefs.getString(userKey("filter_breed"), "Любая");
+        selectedActivity = smartPrefs.getString(userKey("filter_activity"), "Любая");
+    }
+
+    private void saveSwipeFilters() {
+        if (smartPrefs == null) return;
+        smartPrefs
+                .edit()
+                .putString(userKey("filter_type"), selectedType)
+                .putString(userKey("filter_sex"), selectedSex)
+                .putString(userKey("filter_age"), selectedAge)
+                .putString(userKey("filter_breed"), selectedBreed)
+                .putString(userKey("filter_activity"), selectedActivity)
+                .apply();
     }
 
     private void showFiltersDialog() {
@@ -235,6 +341,7 @@ public class SwipeFragment extends Fragment {
                         selectedAge = ageSpinner.getSelectedItem().toString();
                         selectedBreed = breedSpinner.getSelectedItem().toString();
                         selectedActivity = activitySpinner.getSelectedItem().toString();
+                        saveSwipeFilters();
                         applySwipeFilters();
                         dialog.dismiss();
                     });
@@ -245,6 +352,7 @@ public class SwipeFragment extends Fragment {
                         selectedAge = "Любой";
                         selectedBreed = "Любая";
                         selectedActivity = "Любая";
+                        saveSwipeFilters();
                         applySwipeFilters();
                         dialog.dismiss();
                     });
@@ -526,7 +634,7 @@ public class SwipeFragment extends Fragment {
     private void applySwipeFilters() {
         List<Pet> filtered = new ArrayList<>();
         for (Pet pet : allPets) {
-            if (matchesSwipeFilters(pet)) filtered.add(pet);
+            if (!isAlreadySeenOrLiked(pet) && matchesSwipeFilters(pet)) filtered.add(pet);
         }
         sortBySmartPreferences(filtered);
         petList = filtered;
@@ -600,10 +708,13 @@ public class SwipeFragment extends Fragment {
             petCardView.setVisibility(View.GONE);
             View buttons = contentContainer.findViewById(R.id.buttonsLayout);
             if (buttons != null) buttons.setVisibility(View.GONE);
+            tvSwipeEmpty.setText("Питомцы закончились или не подходят под фильтры.");
             tvSwipeEmpty.setVisibility(View.VISIBLE);
+            if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.VISIBLE);
             return;
         }
         tvSwipeEmpty.setVisibility(View.GONE);
+        if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.GONE);
         petCardView.setVisibility(View.VISIBLE);
         View buttons = contentContainer.findViewById(R.id.buttonsLayout);
         if (buttons != null) buttons.setVisibility(View.VISIBLE);
@@ -836,8 +947,11 @@ public class SwipeFragment extends Fragment {
         if (petList == null || petList.isEmpty() || currentIndex >= petList.size()) return;
 
         if (isRight) {
+            markCurrentPetSeen(true);
             recordLikePreference(petList.get(currentIndex));
             addCurrentPetToFavorites();
+        } else {
+            markCurrentPetSeen(false);
         }
 
         float targetX = isRight ? 1200f : -1200f;
@@ -887,6 +1001,7 @@ public class SwipeFragment extends Fragment {
 
     private void showNextPet() {
         if (petList == null || petList.isEmpty()) return;
+        markCurrentPetSeen(false);
 
         if (smartModeEnabled && currentIndex + 1 < petList.size()) {
             List<Pet> remaining =
@@ -899,8 +1014,9 @@ public class SwipeFragment extends Fragment {
 
         currentIndex++;
         if (currentIndex >= petList.size()) {
-            currentIndex = 0;
-            sortBySmartPreferences(petList);
+            petList = new ArrayList<>();
+            showCurrentPetOrEmpty();
+            return;
         }
 
         displayPet(petList.get(currentIndex));
