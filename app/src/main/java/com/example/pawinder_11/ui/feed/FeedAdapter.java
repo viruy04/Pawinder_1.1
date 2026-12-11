@@ -20,6 +20,7 @@ import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 
 import java.util.List;
 

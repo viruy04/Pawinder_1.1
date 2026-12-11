@@ -26,9 +26,6 @@ public class Pet {
     @SerializedName("description")
     private String description;
 
-    @SerializedName(
-            value = "photoUrl",
-            alternate = {"photo_url"})
     @SerializedName("habits")
     private String habits;
 

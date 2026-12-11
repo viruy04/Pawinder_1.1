@@ -1,9 +1,11 @@
 package com.example.pawinder_11.ui.swipe;
 
 import android.annotation.SuppressLint;
-import android.content.Intent;
-import android.app.Dialog;
 import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -13,46 +15,44 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.CheckBox;
-import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
+
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
-import com.example.pawinder_11.BuildConfig;
+import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
-import com.example.pawinder_11.api.ApiClient;
-import com.example.pawinder_11.model.Pet;
-import com.example.pawinder_11.ui.pet.PetDetailsActivity;
+import com.google.android.material.button.MaterialButton;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
-import java.util.Comparator;
+import java.util.Date;
 import java.util.HashSet;
-import java.util.Set;
-import java.util.Random;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.time.LocalDate;
-import java.time.Period;
-import java.time.format.DateTimeParseException;
+import java.util.Random;
+import java.util.Set;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -100,6 +100,7 @@ public class SwipeFragment extends Fragment {
 
     // Переменные для свайпа
     private float dX;
+    private float dY;
     private float startX;
     private float startY;
 
@@ -129,7 +130,7 @@ public class SwipeFragment extends Fragment {
         btnSmartMode = view.findViewById(R.id.btnSmartMode);
         tvSwipeEmpty = view.findViewById(R.id.tvSwipeEmpty);
         currentUserId = SessionManager.getUserId(requireContext());
-        smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, android.content.Context.MODE_PRIVATE);
+        smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
         smartModeEnabled = smartPrefs.getBoolean(userKey("enabled"), false);
         updateSmartButton();
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
@@ -160,11 +161,9 @@ public class SwipeFragment extends Fragment {
                                 if (response.isSuccessful()
                                         && response.body() != null
                                         && !response.body().isEmpty()) {
-                                    petList = response.body();
-                                    currentIndex = 0;
-
+                                    allPets = response.body();
+                                    applySwipeFilters();
                                     preloadAllPetImages();
-                                    displayPet(petList.get(currentIndex));
                                 } else {
                                     progressBar.setVisibility(View.GONE);
                                     if (getContext() != null) {
@@ -289,10 +288,8 @@ public class SwipeFragment extends Fragment {
 
     private void updateSmartButton() {
         if (btnSmartMode == null) return;
-        if (smartModeEnabled) {
-            ((com.google.android.material.button.MaterialButton) btnSmartMode).setText("Умный подбор: вкл.");
-        } else {
-            ((com.google.android.material.button.MaterialButton) btnSmartMode).setText("Умный подбор: выкл.");
+        if (btnSmartMode instanceof MaterialButton) {
+            ((MaterialButton) btnSmartMode).setText(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл.");
         }
     }
 
@@ -304,7 +301,6 @@ public class SwipeFragment extends Fragment {
         if (smartPrefs == null) return;
         smartPrefs.edit().remove(userKey("liked_pet_ids")).remove(userKey("enabled"))
                 .putBoolean(userKey("enabled"), smartModeEnabled).apply();
-        // Счётчики предпочтений хранятся с префиксом пользователя — удаляем только их.
         String prefix = userKey("count_");
         SharedPreferences.Editor editor = smartPrefs.edit();
         for (String key : smartPrefs.getAll().keySet()) {
@@ -318,7 +314,6 @@ public class SwipeFragment extends Fragment {
         String likedKey = userKey("liked_pet_ids");
         Set<String> likedIds = new HashSet<>(smartPrefs.getStringSet(likedKey, new HashSet<>()));
         String petId = String.valueOf(pet.getId());
-        // Повторный показ и повторный лайк одной анкеты не должны накручивать обучение.
         if (!likedIds.add(petId)) return;
 
         SharedPreferences.Editor editor = smartPrefs.edit();
@@ -351,20 +346,41 @@ public class SwipeFragment extends Fragment {
         return type.contains("dog") || type.contains("соб");
     }
 
-    private String getAgeGroup(Pet pet) {
-        if (pet.getBirthday() == null) return "";
+    private int getAgeInYears(String birthdayStr) {
+        if (birthdayStr == null || birthdayStr.trim().isEmpty()) return -1;
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        format.setLenient(false);
         try {
-            int age = Period.between(LocalDate.parse(pet.getBirthday().trim()), LocalDate.now()).getYears();
-            if (age < 1) return "до_года";
-            if (age <= 3) return "1_3_года";
-            if (age <= 7) return "4_7_лет";
-            return "8_лет_и_старше";
-        } catch (DateTimeParseException e) {
-            return "";
+            Date birthDate = format.parse(birthdayStr.trim());
+            if (birthDate == null) return -1;
+            Calendar birth = Calendar.getInstance();
+            birth.setTime(birthDate);
+            Calendar today = Calendar.getInstance();
+            if (birth.after(today)) return -1;
+            int years = today.get(Calendar.YEAR) - birth.get(Calendar.YEAR);
+            int months = today.get(Calendar.MONTH) - birth.get(Calendar.MONTH);
+            if (today.get(Calendar.DAY_OF_MONTH) < birth.get(Calendar.DAY_OF_MONTH)) {
+                months--;
+            }
+            if (months < 0) {
+                years--;
+            }
+            return Math.max(years, 0);
+        } catch (ParseException e) {
+            return -1;
         }
     }
 
-    // В текущей модели нет отдельного поля размера, поэтому размер собаки определяется по породе.
+    private String getAgeGroup(Pet pet) {
+        if (pet == null) return "";
+        int age = getAgeInYears(pet.getBirthday());
+        if (age < 0) return "";
+        if (age < 1) return "до_года";
+        if (age <= 3) return "1_3_года";
+        if (age <= 7) return "4_7_лет";
+        return "8_лет_и_старше";
+    }
+
     private String getDogSize(Pet pet) {
         String breed = normalized(pet.getBreed());
         String[] smallBreeds = {"chihuahua", "чихуахуа", "yorkshire", "йорк", "pomeranian", "померан",
@@ -395,7 +411,6 @@ public class SwipeFragment extends Fragment {
 
     private void sortBySmartPreferences(List<Pet> pets) {
         if (!smartModeEnabled || pets == null || pets.size() < 2) return;
-        // Сначала перемешиваем, затем стабильная сортировка не даёт одинаковым карточкам идти одним порядком.
         Collections.shuffle(pets, new Random(System.currentTimeMillis()));
         Collections.sort(pets, (left, right) -> Double.compare(getSmartScore(right), getSmartScore(left)));
     }
@@ -480,20 +495,18 @@ public class SwipeFragment extends Fragment {
     }
 
     private boolean matchesAge(Pet pet, String ageFilter) {
-        if (pet.getBirthday() == null || pet.getBirthday().trim().isEmpty()) return false;
-        try {
-            LocalDate birthday = LocalDate.parse(pet.getBirthday().trim());
-            int years = Period.between(birthday, LocalDate.now()).getYears();
-            switch (ageFilter) {
-                case "До 1 года": return years < 1;
-                case "1–3 года": return years >= 1 && years <= 3;
-                case "4–7 лет": return years >= 4 && years <= 7;
-                case "8 лет и старше": return years >= 8;
-                default: return true;
-            }
-        } catch (DateTimeParseException e) {
+        if (pet == null || pet.getBirthday() == null || pet.getBirthday().trim().isEmpty()) return false;
+        int years = getAgeInYears(pet.getBirthday());
+        if (years < 0) {
             Log.w("SWIPE_FILTER", "Некорректная дата рождения: " + pet.getBirthday());
             return false;
+        }
+        switch (ageFilter) {
+            case "До 1 года": return years < 1;
+            case "1–3 года": return years >= 1 && years <= 3;
+            case "4–7 лет": return years >= 4 && years <= 7;
+            case "8 лет и старше": return years >= 8;
+            default: return true;
         }
     }
 
@@ -537,7 +550,6 @@ public class SwipeFragment extends Fragment {
     }
 
     private void displayPet(Pet pet) {
-        // Держим прогресс-бар включенным, а карточку скрытой до завершения перевода
         progressBar.setVisibility(View.VISIBLE);
         contentContainer.setVisibility(View.INVISIBLE);
 
@@ -547,7 +559,6 @@ public class SwipeFragment extends Fragment {
         Runnable checkReady =
                 () -> {
                     if (nameDone[0] && descDone[0]) {
-                        // Когда оба перевода готовы — прячем крутилку и показываем карточку
                         progressBar.setVisibility(View.GONE);
                         contentContainer.setVisibility(View.VISIBLE);
                         petCardView.setAlpha(0f);
@@ -555,8 +566,6 @@ public class SwipeFragment extends Fragment {
                     }
                 };
 
-        // 1. Перевод имени через DeepL
-        // 1. Перевод имени через DeepL (передаем requireContext())
         TranslationManager.translateText(
                 requireContext(),
                 pet.getName(),
@@ -576,7 +585,6 @@ public class SwipeFragment extends Fragment {
                     }
                 });
 
-        // 2. Перевод описания через DeepL (передаем requireContext())
         TranslationManager.translateText(
                 requireContext(),
                 pet.getDescription(),
@@ -596,7 +604,6 @@ public class SwipeFragment extends Fragment {
                     }
                 });
 
-        // Загрузка фото через Glide
         String photoUrl = pet.getPhotoUrl();
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
             if (photoUrl.startsWith("/")) {
@@ -618,20 +625,17 @@ public class SwipeFragment extends Fragment {
         petCardView.setRotation(0);
     }
 
-    // Красивое модальное окно с полупрозрачным фоном, закругленными углами и анимацией
     private void showFullImageDialog(String url) {
         Dialog dialog = new Dialog(requireContext(), android.R.style.Theme_Translucent_NoTitleBar);
 
-        // Корневой макет с полупрозрачным темным фоном (70% чёрного)
         FrameLayout rootLayout = new FrameLayout(requireContext());
         rootLayout.setLayoutParams(
                 new ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rootLayout.setBackgroundColor(Color.parseColor("#B3000000"));
 
-        // ImageView для фото (чуть шире карточки, без закругленных углов)
         ImageView fullImageView = new ImageView(requireContext());
-        int horizontalMargin = dpToPx(12); // Чуть шире карточки (отступы по бокам всего 12dp)
+        int horizontalMargin = dpToPx(12);
         FrameLayout.LayoutParams imageParams =
                 new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -651,16 +655,13 @@ public class SwipeFragment extends Fragment {
 
         dialog.setContentView(rootLayout);
 
-        // Начальное состояние для анимации появления (прозрачность 0, уменьшенный масштаб)
         rootLayout.setAlpha(0f);
         fullImageView.setScaleX(0.9f);
         fullImageView.setScaleY(0.9f);
 
-        // Плавная анимация появления
         rootLayout.animate().alpha(1f).setDuration(200).start();
         fullImageView.animate().scaleX(1f).scaleY(1f).setDuration(200).start();
 
-        // Закрытие по клику с плавной анимацией исчезновения
         View.OnClickListener dismissListener =
                 v -> {
                     rootLayout
@@ -685,12 +686,6 @@ public class SwipeFragment extends Fragment {
     @SuppressLint("ClickableViewAccessibility")
     private void setupSwipeAndLongPressGesture() {
         final Handler handler = new Handler(Looper.getMainLooper());
-        final Runnable longPressRunnable =
-                () -> {
-                    if (!currentPhotoUrl.isEmpty()) {
-                        showFullImageDialog(currentPhotoUrl);
-                    }
-                };
         final Runnable longPressRunnable = () -> {
             if (!currentPhotoUrl.isEmpty()) {
                 longPressTriggered = true;
@@ -707,7 +702,6 @@ public class SwipeFragment extends Fragment {
                     startX = event.getRawX();
                     startY = event.getRawY();
 
-                    // Запускаем таймер зажима на 500мс
                     handler.postDelayed(longPressRunnable, 500);
                     return true;
 
@@ -715,7 +709,6 @@ public class SwipeFragment extends Fragment {
                     float deltaXMove = Math.abs(event.getRawX() - startX);
                     float deltaYMove = Math.abs(event.getRawY() - startY);
 
-                    // Если палец сдвинулся больше чем на 15 пикселей — это свайп, отменяем зажим
                     if (deltaXMove > TAP_SLOP_PX || deltaYMove > TAP_SLOP_PX) {
                         handler.removeCallbacks(longPressRunnable);
                     }
@@ -727,24 +720,20 @@ public class SwipeFragment extends Fragment {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    // Отменяем таймер зажима при отпускании пальца
                     handler.removeCallbacks(longPressRunnable);
 
                     float deltaX = event.getRawX() - startX;
                     float deltaY = event.getRawY() - startY;
                     if (longPressTriggered) {
-                        // Долгое нажатие уже открыло увеличенное фото.
                         longPressTriggered = false;
-                    } else if (Math.abs(deltaX) < 15 && Math.abs(deltaY) < 15) {
-                        // Короткое нажатие открывает расширенную анкету.
+                    } else if (Math.abs(deltaX) < TAP_SLOP_PX && Math.abs(deltaY) < TAP_SLOP_PX) {
                         if (petList != null && currentIndex < petList.size()) {
                             Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
                             intent.putExtra(PetDetailsActivity.EXTRA_PET_ID,
                                     petList.get(currentIndex).getId());
                             startActivity(intent);
                         }
-                    } else if (Math.abs(deltaX) > 250) {
-                    if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
+                    } else if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
                         swipeCard(deltaX > 0);
                     } else {
                         v.animate()
@@ -765,7 +754,6 @@ public class SwipeFragment extends Fragment {
     private void swipeCard(boolean isRight) {
         if (petList == null || petList.isEmpty() || currentIndex >= petList.size()) return;
 
-        // Свайп вправо / правая кнопка — добавляем текущего питомца в избранное
         if (isRight) {
             recordLikePreference(petList.get(currentIndex));
             addCurrentPetToFavorites();
@@ -794,8 +782,6 @@ public class SwipeFragment extends Fragment {
                             @Override
                             public void onResponse(Call<Pet> call, Response<Pet> response) {
                                 if (!isAdded()) return;
-                                // Успешные инфо-тосты ("Добавлено", "Уже в избранном") убраны.
-                                // Оставляем только тосты при ошибке сервера:
                                 if (!response.isSuccessful()
                                         && response.code() != 201
                                         && response.code() != 200) {
@@ -807,7 +793,6 @@ public class SwipeFragment extends Fragment {
                             public void onFailure(Call<Pet> call, Throwable t) {
                                 if (!isAdded()) return;
                                 Log.e("FAVORITES", "add failed", t);
-                                // Ошибочный тост оставляем
                                 toast("Нет связи с сервером, питомец не добавлен в избранное");
                             }
                         });
@@ -822,8 +807,6 @@ public class SwipeFragment extends Fragment {
     private void showNextPet() {
         if (petList == null || petList.isEmpty()) return;
 
-        // После каждого решения пересортировываем ещё не просмотренные анкеты.
-        // Уже просмотренные карточки не перемещаются, текущая позиция не сбивается.
         if (smartModeEnabled && currentIndex + 1 < petList.size()) {
             List<Pet> remaining = new ArrayList<>(petList.subList(currentIndex + 1, petList.size()));
             sortBySmartPreferences(remaining);
@@ -835,7 +818,6 @@ public class SwipeFragment extends Fragment {
         currentIndex++;
         if (currentIndex >= petList.size()) {
             currentIndex = 0;
-            // На новом круге применяем уже обновлённые предпочтения ко всему каталогу.
             sortBySmartPreferences(petList);
         }
 
