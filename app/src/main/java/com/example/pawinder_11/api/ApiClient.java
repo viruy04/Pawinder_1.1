@@ -1,7 +1,6 @@
 package com.example.pawinder_11.api;
 
 import java.util.concurrent.TimeUnit;
-
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
@@ -13,17 +12,19 @@ public class ApiClient {
 
     public static PawinderApi getApi() {
         if (retrofit == null) {
-            OkHttpClient client = new OkHttpClient.Builder()
-                    .connectTimeout(90, TimeUnit.SECONDS)
-                    .readTimeout(90, TimeUnit.SECONDS)
-                    .writeTimeout(90, TimeUnit.SECONDS)
-                    .build();
+            OkHttpClient client =
+                    new OkHttpClient.Builder()
+                            .connectTimeout(90, TimeUnit.SECONDS)
+                            .readTimeout(90, TimeUnit.SECONDS)
+                            .writeTimeout(90, TimeUnit.SECONDS)
+                            .build();
 
-            retrofit = new Retrofit.Builder()
-                    .baseUrl(BASE_URL)
-                    .client(client)
-                    .addConverterFactory(GsonConverterFactory.create())
-                    .build();
+            retrofit =
+                    new Retrofit.Builder()
+                            .baseUrl(BASE_URL)
+                            .client(client)
+                            .addConverterFactory(GsonConverterFactory.create())
+                            .build();
         }
         return retrofit.create(PawinderApi.class);
     }

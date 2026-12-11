@@ -6,17 +6,15 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.example.pawinder_11.logic.feed.FeedLogic;
-
-import org.junit.Test;
-
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.junit.Test;
 
 /**
- * Модульные тесты логики ленты (ПЗ №2). Ожидаемые значения взяты из контракта FeedLogic
- * и требований FR-05, FR-10, а не из запуска проверяемых методов.
+ * Модульные тесты логики ленты (ПЗ №2). Ожидаемые значения взяты из контракта FeedLogic и
+ * требований FR-05, FR-10, а не из запуска проверяемых методов.
  */
 public class FeedLogicTest {
 
@@ -41,19 +39,22 @@ public class FeedLogicTest {
 
     @Test
     public void tcFd04_relativePath_getsBaseUrl() {
-        assertEquals("https://example.test/images/rex.jpg",
+        assertEquals(
+                "https://example.test/images/rex.jpg",
                 FeedLogic.resolvePhotoUrl("/images/rex.jpg", BASE));
     }
 
     @Test
     public void tcFd05_absoluteHttps_unchanged() {
-        assertEquals("https://cdn.example.com/a.jpg",
+        assertEquals(
+                "https://cdn.example.com/a.jpg",
                 FeedLogic.resolvePhotoUrl("https://cdn.example.com/a.jpg", BASE));
     }
 
     @Test
     public void tcFd06_absoluteHttp_unchanged() {
-        assertEquals("http://cdn.example.com/a.jpg",
+        assertEquals(
+                "http://cdn.example.com/a.jpg",
                 FeedLogic.resolvePhotoUrl("http://cdn.example.com/a.jpg", BASE));
     }
 
@@ -64,7 +65,8 @@ public class FeedLogicTest {
 
     @Test
     public void tcFd08_spacesAroundRelativePath_trimmedThenPrefixed() {
-        assertEquals("https://example.test/images/rex.jpg",
+        assertEquals(
+                "https://example.test/images/rex.jpg",
                 FeedLogic.resolvePhotoUrl("  /images/rex.jpg  ", BASE));
     }
 
@@ -106,7 +108,8 @@ public class FeedLogicTest {
 
     @Test
     public void tcFd15_messagePresent_addedAfterPrefix() {
-        assertEquals("Ошибка сети: timeout",
+        assertEquals(
+                "Ошибка сети: timeout",
                 FeedLogic.networkErrorMessage(new RuntimeException("timeout")));
     }
 
@@ -130,22 +133,20 @@ public class FeedLogicTest {
         List<String> currentItems = new ArrayList<>();
         currentItems.add("old pet");
 
-        List<String> brokenItems = new AbstractList<String>() {
-            @Override
-            public String get(int index) {
-                throw new RuntimeException("processing error");
-            }
+        List<String> brokenItems =
+                new AbstractList<String>() {
+                    @Override
+                    public String get(int index) {
+                        throw new RuntimeException("processing error");
+                    }
 
-            @Override
-            public int size() {
-                return 1;
-            }
-        };
+                    @Override
+                    public int size() {
+                        return 1;
+                    }
+                };
 
-        boolean result = FeedLogic.replaceItemsSafely(
-                currentItems,
-                brokenItems
-        );
+        boolean result = FeedLogic.replaceItemsSafely(currentItems, brokenItems);
 
         assertFalse(result);
         assertEquals(1, currentItems.size());

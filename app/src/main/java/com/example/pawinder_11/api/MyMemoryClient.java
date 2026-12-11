@@ -12,23 +12,28 @@ public class MyMemoryClient {
 
     public static MyMemoryApi getApi() {
         if (retrofit == null) {
-            OkHttpClient client = new OkHttpClient.Builder()
-                    .connectTimeout(15, TimeUnit.SECONDS)
-                    .readTimeout(15, TimeUnit.SECONDS)
-                    .addInterceptor(chain -> {
-                        Request original = chain.request();
-                        Request request = original.newBuilder()
-                                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-                                .build();
-                        return chain.proceed(request);
-                    })
-                    .build();
+            OkHttpClient client =
+                    new OkHttpClient.Builder()
+                            .connectTimeout(15, TimeUnit.SECONDS)
+                            .readTimeout(15, TimeUnit.SECONDS)
+                            .addInterceptor(chain -> {
+                                Request original = chain.request();
+                                Request request =
+                                        original.newBuilder()
+                                                .header(
+                                                        "User-Agent",
+                                                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+                                                .build();
+                                return chain.proceed(request);
+                            })
+                            .build();
 
-            retrofit = new Retrofit.Builder()
-                    .baseUrl(BASE_URL)
-                    .client(client)
-                    .addConverterFactory(GsonConverterFactory.create())
-                    .build();
+            retrofit =
+                    new Retrofit.Builder()
+                            .baseUrl(BASE_URL)
+                            .client(client)
+                            .addConverterFactory(GsonConverterFactory.create())
+                            .build();
         }
         return retrofit.create(MyMemoryApi.class);
     }

@@ -19,7 +19,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.CheckBox;
@@ -29,10 +28,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
-
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
+import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
@@ -59,6 +59,9 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class SwipeFragment extends Fragment {
+
+    private static final int TAP_SLOP_PX = 15;
+    private static final int SWIPE_THRESHOLD_PX = 250;
 
     private View progressBar;
     private View contentContainer;
@@ -96,8 +99,9 @@ public class SwipeFragment extends Fragment {
     private boolean longPressTriggered = false;
 
     // Переменные для свайпа
-    private float dX, dY;
-    private float startX, startY;
+    private float dX;
+    private float startX;
+    private float startY;
 
     public SwipeFragment() {
         super(R.layout.fragment_swipe);
@@ -146,33 +150,40 @@ public class SwipeFragment extends Fragment {
     }
 
     private void loadPetsFromApi() {
-        ApiClient.getApi().getAllPets().enqueue(new Callback<List<Pet>>() {
-            @Override
-            public void onResponse(Call<List<Pet>> call, Response<List<Pet>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    allPets = new ArrayList<>(response.body());
-                    petList = new ArrayList<>(allPets);
-                    currentIndex = 0;
+        ApiClient.getApi()
+                .getAllPets()
+                .enqueue(
+                        new Callback<List<Pet>>() {
+                            @Override
+                            public void onResponse(
+                                    Call<List<Pet>> call, Response<List<Pet>> response) {
+                                if (response.isSuccessful()
+                                        && response.body() != null
+                                        && !response.body().isEmpty()) {
+                                    petList = response.body();
+                                    currentIndex = 0;
 
-                    preloadAllPetImages();
-                    applySwipeFilters();
-                } else {
-                    progressBar.setVisibility(View.GONE);
-                    if (getContext() != null) {
-                        CustomToast.showError(requireContext(), "Список питомцев пуст");
-                    }
-                }
-            }
+                                    preloadAllPetImages();
+                                    displayPet(petList.get(currentIndex));
+                                } else {
+                                    progressBar.setVisibility(View.GONE);
+                                    if (getContext() != null) {
+                                        CustomToast.showError(
+                                                requireContext(), "Список питомцев пуст");
+                                    }
+                                }
+                            }
 
-            @Override
-            public void onFailure(Call<List<Pet>> call, Throwable t) {
-                progressBar.setVisibility(View.GONE);
-                Log.e("API_ERROR", "Ошибка сети", t);
-                if (getContext() != null) {
-                    CustomToast.showError(requireContext(), "Ошибка сети: " + t.getMessage());
-                }
-            }
-        });
+                            @Override
+                            public void onFailure(Call<List<Pet>> call, Throwable t) {
+                                progressBar.setVisibility(View.GONE);
+                                Log.e("API_ERROR", "Ошибка сети", t);
+                                if (getContext() != null) {
+                                    CustomToast.showError(
+                                            requireContext(), "Ошибка сети: " + t.getMessage());
+                                }
+                            }
+                        });
     }
 
     private void showFiltersDialog() {
@@ -514,7 +525,7 @@ public class SwipeFragment extends Fragment {
             String url = p.getPhotoUrl();
             if (url != null && !url.trim().isEmpty()) {
                 if (url.startsWith("/")) {
-                    url = BuildConfig.SERVER_BASE_URL + url.replaceFirst("^/", "");
+                    url = "https://pawinder-server.onrender.com/" + url;
                 }
                 Glide.with(requireContext())
                         .load(url)
@@ -533,54 +544,63 @@ public class SwipeFragment extends Fragment {
         final boolean[] nameDone = {false};
         final boolean[] descDone = {false};
 
-        Runnable checkReady = () -> {
-            if (nameDone[0] && descDone[0]) {
-                // Когда оба перевода готовы — прячем крутилку и показываем карточку
-                progressBar.setVisibility(View.GONE);
-                contentContainer.setVisibility(View.VISIBLE);
-                petCardView.setAlpha(0f);
-                petCardView.animate().alpha(1f).setDuration(150).start();
-            }
-        };
+        Runnable checkReady =
+                () -> {
+                    if (nameDone[0] && descDone[0]) {
+                        // Когда оба перевода готовы — прячем крутилку и показываем карточку
+                        progressBar.setVisibility(View.GONE);
+                        contentContainer.setVisibility(View.VISIBLE);
+                        petCardView.setAlpha(0f);
+                        petCardView.animate().alpha(1f).setDuration(150).start();
+                    }
+                };
 
         // 1. Перевод имени через DeepL
         // 1. Перевод имени через DeepL (передаем requireContext())
-        TranslationManager.translateText(requireContext(), pet.getName(), new TranslationManager.TranslationCallback() {
-            @Override
-            public void onSuccess(String translatedText) {
-                tvPetName.setText(translatedText);
-                nameDone[0] = true;
-                checkReady.run();
-            }
-            @Override
-            public void onError(Throwable t) {
-                tvPetName.setText(pet.getName());
-                nameDone[0] = true;
-                checkReady.run();
-            }
-        });
+        TranslationManager.translateText(
+                requireContext(),
+                pet.getName(),
+                new TranslationManager.TranslationCallback() {
+                    @Override
+                    public void onSuccess(String translatedText) {
+                        tvPetName.setText(translatedText);
+                        nameDone[0] = true;
+                        checkReady.run();
+                    }
+
+                    @Override
+                    public void onError(Throwable t) {
+                        tvPetName.setText(pet.getName());
+                        nameDone[0] = true;
+                        checkReady.run();
+                    }
+                });
 
         // 2. Перевод описания через DeepL (передаем requireContext())
-        TranslationManager.translateText(requireContext(), pet.getDescription(), new TranslationManager.TranslationCallback() {
-            @Override
-            public void onSuccess(String translatedText) {
-                tvPetDescription.setText(translatedText);
-                descDone[0] = true;
-                checkReady.run();
-            }
-            @Override
-            public void onError(Throwable t) {
-                tvPetDescription.setText(pet.getDescription());
-                descDone[0] = true;
-                checkReady.run();
-            }
-        });
+        TranslationManager.translateText(
+                requireContext(),
+                pet.getDescription(),
+                new TranslationManager.TranslationCallback() {
+                    @Override
+                    public void onSuccess(String translatedText) {
+                        tvPetDescription.setText(translatedText);
+                        descDone[0] = true;
+                        checkReady.run();
+                    }
+
+                    @Override
+                    public void onError(Throwable t) {
+                        tvPetDescription.setText(pet.getDescription());
+                        descDone[0] = true;
+                        checkReady.run();
+                    }
+                });
 
         // Загрузка фото через Glide
         String photoUrl = pet.getPhotoUrl();
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
             if (photoUrl.startsWith("/")) {
-                photoUrl = BuildConfig.SERVER_BASE_URL + photoUrl.replaceFirst("^/", "");
+                photoUrl = "https://pawinder-server.onrender.com/" + photoUrl;
             }
             currentPhotoUrl = photoUrl;
 
@@ -604,19 +624,17 @@ public class SwipeFragment extends Fragment {
 
         // Корневой макет с полупрозрачным темным фоном (70% чёрного)
         FrameLayout rootLayout = new FrameLayout(requireContext());
-        rootLayout.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
+        rootLayout.setLayoutParams(
+                new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rootLayout.setBackgroundColor(Color.parseColor("#B3000000"));
 
         // ImageView для фото (чуть шире карточки, без закругленных углов)
         ImageView fullImageView = new ImageView(requireContext());
         int horizontalMargin = dpToPx(12); // Чуть шире карточки (отступы по бокам всего 12dp)
-        FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        FrameLayout.LayoutParams imageParams =
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         imageParams.gravity = Gravity.CENTER;
         imageParams.setMargins(horizontalMargin, 0, horizontalMargin, 0);
         fullImageView.setLayoutParams(imageParams);
@@ -643,18 +661,16 @@ public class SwipeFragment extends Fragment {
         fullImageView.animate().scaleX(1f).scaleY(1f).setDuration(200).start();
 
         // Закрытие по клику с плавной анимацией исчезновения
-        View.OnClickListener dismissListener = v -> {
-            rootLayout.animate()
-                    .alpha(0f)
-                    .setDuration(180)
-                    .withEndAction(dialog::dismiss)
-                    .start();
-            fullImageView.animate()
-                    .scaleX(0.9f)
-                    .scaleY(0.9f)
-                    .setDuration(180)
-                    .start();
-        };
+        View.OnClickListener dismissListener =
+                v -> {
+                    rootLayout
+                            .animate()
+                            .alpha(0f)
+                            .setDuration(180)
+                            .withEndAction(dialog::dismiss)
+                            .start();
+                    fullImageView.animate().scaleX(0.9f).scaleY(0.9f).setDuration(180).start();
+                };
 
         rootLayout.setOnClickListener(dismissListener);
         fullImageView.setOnClickListener(dismissListener);
@@ -669,6 +685,12 @@ public class SwipeFragment extends Fragment {
     @SuppressLint("ClickableViewAccessibility")
     private void setupSwipeAndLongPressGesture() {
         final Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable longPressRunnable =
+                () -> {
+                    if (!currentPhotoUrl.isEmpty()) {
+                        showFullImageDialog(currentPhotoUrl);
+                    }
+                };
         final Runnable longPressRunnable = () -> {
             if (!currentPhotoUrl.isEmpty()) {
                 longPressTriggered = true;
@@ -694,7 +716,7 @@ public class SwipeFragment extends Fragment {
                     float deltaYMove = Math.abs(event.getRawY() - startY);
 
                     // Если палец сдвинулся больше чем на 15 пикселей — это свайп, отменяем зажим
-                    if (deltaXMove > 15 || deltaYMove > 15) {
+                    if (deltaXMove > TAP_SLOP_PX || deltaYMove > TAP_SLOP_PX) {
                         handler.removeCallbacks(longPressRunnable);
                     }
 
@@ -722,6 +744,7 @@ public class SwipeFragment extends Fragment {
                             startActivity(intent);
                         }
                     } else if (Math.abs(deltaX) > 250) {
+                    if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
                         swipeCard(deltaX > 0);
                     } else {
                         v.animate()
@@ -732,8 +755,10 @@ public class SwipeFragment extends Fragment {
                                 .start();
                     }
                     return true;
+
+                default:
+                    return false;
             }
-            return false;
         });
     }
 
@@ -747,7 +772,8 @@ public class SwipeFragment extends Fragment {
         }
 
         float targetX = isRight ? 1200f : -1200f;
-        petCardView.animate()
+        petCardView
+                .animate()
                 .translationX(targetX)
                 .rotation(isRight ? 30f : -30f)
                 .setDuration(250)
@@ -761,25 +787,30 @@ public class SwipeFragment extends Fragment {
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
-        ApiClient.getApi().addFavorite(userId, pet.getId()).enqueue(new Callback<Pet>() {
-            @Override
-            public void onResponse(Call<Pet> call, Response<Pet> response) {
-                if (!isAdded()) return;
-                // Успешные инфо-тосты ("Добавлено", "Уже в избранном") убраны.
-                // Оставляем только тосты при ошибке сервера:
-                if (!response.isSuccessful() && response.code() != 201 && response.code() != 200) {
-                    toast("Не удалось добавить в избранное: " + response.code());
-                }
-            }
+        ApiClient.getApi()
+                .addFavorite(userId, pet.getId())
+                .enqueue(
+                        new Callback<Pet>() {
+                            @Override
+                            public void onResponse(Call<Pet> call, Response<Pet> response) {
+                                if (!isAdded()) return;
+                                // Успешные инфо-тосты ("Добавлено", "Уже в избранном") убраны.
+                                // Оставляем только тосты при ошибке сервера:
+                                if (!response.isSuccessful()
+                                        && response.code() != 201
+                                        && response.code() != 200) {
+                                    toast("Не удалось добавить в избранное: " + response.code());
+                                }
+                            }
 
-            @Override
-            public void onFailure(Call<Pet> call, Throwable t) {
-                if (!isAdded()) return;
-                Log.e("FAVORITES", "add failed", t);
-                // Ошибочный тост оставляем
-                toast("Нет связи с сервером, питомец не добавлен в избранное");
-            }
-        });
+                            @Override
+                            public void onFailure(Call<Pet> call, Throwable t) {
+                                if (!isAdded()) return;
+                                Log.e("FAVORITES", "add failed", t);
+                                // Ошибочный тост оставляем
+                                toast("Нет связи с сервером, питомец не добавлен в избранное");
+                            }
+                        });
     }
 
     private void toast(String text) {

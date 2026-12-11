@@ -1,13 +1,15 @@
 package com.example.pawinder_11.utils;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.view.Gravity;
+import android.view.InflateException;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import com.example.pawinder_11.R;
 
 public class CustomToast {
@@ -23,7 +25,9 @@ public class CustomToast {
     public static void show(Context context, String text, int avatarResId) {
         if (context == null) return;
         try {
-            View layout = LayoutInflater.from(context).inflate(R.layout.toast_error_custom, null);
+            View layout =
+                    LayoutInflater.from(context)
+                            .inflate(R.layout.toast_error_custom, new FrameLayout(context), false);
             ImageView ivAvatar = layout.findViewById(R.id.toastAvatar);
             TextView tvMessage = layout.findViewById(R.id.toastMessage);
 
@@ -43,7 +47,7 @@ public class CustomToast {
             toast.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, yOffset);
 
             toast.show();
-        } catch (Exception e) {
+        } catch (InflateException | Resources.NotFoundException | IllegalStateException e) {
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
         }
     }

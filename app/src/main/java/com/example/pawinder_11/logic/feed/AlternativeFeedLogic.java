@@ -25,8 +25,7 @@ public class AlternativeFeedLogic implements FeedLogicContract {
 
     @Override
     public String networkErrorMessage(Throwable t) {
-        if (t == null || t.getMessage() == null
-                || t.getMessage().trim().isEmpty()) {
+        if (t == null || t.getMessage() == null || t.getMessage().trim().isEmpty()) {
             return FeedLogic.NETWORK_ERROR_PREFIX;
         }
 

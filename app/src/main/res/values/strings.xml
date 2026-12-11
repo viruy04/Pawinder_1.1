@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Pawinder_1.1</string>
+    <string name="register_logo_description">Логотип Pawinder</string>
+    <string name="country_with_separator">%1$s, </string>
 </resources>

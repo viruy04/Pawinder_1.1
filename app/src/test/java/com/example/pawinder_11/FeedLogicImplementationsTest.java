@@ -1,4 +1,3 @@
-
 package com.example.pawinder_11;
 
 import static org.junit.Assert.assertEquals;
@@ -9,19 +8,16 @@ import static org.junit.Assert.assertTrue;
 import com.example.pawinder_11.logic.feed.AlternativeFeedLogic;
 import com.example.pawinder_11.logic.feed.DefaultFeedLogic;
 import com.example.pawinder_11.logic.feed.FeedLogicContract;
-
-import org.junit.Test;
-
 import java.util.Collections;
 import java.util.List;
+import org.junit.Test;
 
 public class FeedLogicImplementationsTest {
 
     private static final String BASE = "https://example.test";
 
     private final FeedLogicContract[] implementations = {
-            new DefaultFeedLogic(),
-            new AlternativeFeedLogic()
+        new DefaultFeedLogic(), new AlternativeFeedLogic()
     };
 
     @Test
@@ -31,20 +27,18 @@ public class FeedLogicImplementationsTest {
             assertNull(logic.resolvePhotoUrl("", BASE));
             assertNull(logic.resolvePhotoUrl("   ", BASE));
 
-            assertEquals(BASE + "/images/rex.jpg",
-                    logic.resolvePhotoUrl("/images/rex.jpg", BASE));
+            assertEquals(BASE + "/images/rex.jpg", logic.resolvePhotoUrl("/images/rex.jpg", BASE));
 
-            assertEquals(BASE + "/",
-                    logic.resolvePhotoUrl("/", BASE));
+            assertEquals(BASE + "/", logic.resolvePhotoUrl("/", BASE));
 
-            assertEquals("https://cdn.example.com/a.jpg",
+            assertEquals(
+                    "https://cdn.example.com/a.jpg",
                     logic.resolvePhotoUrl("https://cdn.example.com/a.jpg", BASE));
 
-            assertEquals("images/rex.jpg",
-                    logic.resolvePhotoUrl("images/rex.jpg", BASE));
+            assertEquals("images/rex.jpg", logic.resolvePhotoUrl("images/rex.jpg", BASE));
 
-            assertEquals(BASE + "/images/rex.jpg",
-                    logic.resolvePhotoUrl("  /images/rex.jpg  ", BASE));
+            assertEquals(
+                    BASE + "/images/rex.jpg", logic.resolvePhotoUrl("  /images/rex.jpg  ", BASE));
         }
     }
 
@@ -65,17 +59,15 @@ public class FeedLogicImplementationsTest {
     @Test
     public void networkErrorMessage_normalBoundaryAndInvalidInputs() {
         for (FeedLogicContract logic : implementations) {
-            assertEquals("Ошибка сети: timeout",
+            assertEquals(
+                    "Ошибка сети: timeout",
                     logic.networkErrorMessage(new RuntimeException("timeout")));
 
-            assertEquals("Ошибка сети",
-                    logic.networkErrorMessage(new RuntimeException()));
+            assertEquals("Ошибка сети", logic.networkErrorMessage(new RuntimeException()));
 
-            assertEquals("Ошибка сети",
-                    logic.networkErrorMessage(new RuntimeException("  ")));
+            assertEquals("Ошибка сети", logic.networkErrorMessage(new RuntimeException("  ")));
 
-            assertEquals("Ошибка сети",
-                    logic.networkErrorMessage(null));
+            assertEquals("Ошибка сети", logic.networkErrorMessage(null));
         }
     }
 }

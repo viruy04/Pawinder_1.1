@@ -1,25 +1,24 @@
 package com.example.pawinder_11.api;
 
+import com.example.pawinder_11.model.Avatar;
+import com.example.pawinder_11.model.AvatarUpdateRequest;
+import com.example.pawinder_11.model.City;
+import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.LoginRequest;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.model.Profile;
+import com.example.pawinder_11.model.ProfileUpdateRequest;
 import com.example.pawinder_11.model.RegisterRequest;
 import com.example.pawinder_11.model.User;
-
 import java.util.List;
-
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
-
-import com.example.pawinder_11.model.City;
-import com.example.pawinder_11.model.Country;
-import com.example.pawinder_11.model.Profile;
-import com.example.pawinder_11.model.ProfileUpdateRequest;
-import retrofit2.http.PUT;
 
 public interface PawinderApi {
 
@@ -47,6 +46,12 @@ public interface PawinderApi {
 
     @PUT("api/users/{id}/profile")
     Call<Profile> updateProfile(@Path("id") int userId, @Body ProfileUpdateRequest body);
+
+    @GET("api/avatars")
+    Call<List<Avatar>> getAvatars();
+
+    @PUT("api/users/{id}/avatar")
+    Call<Profile> updateAvatar(@Path("id") int userId, @Body AvatarUpdateRequest body);
 
     @GET("api/countries")
     Call<List<Country>> getCountries();

@@ -4,10 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.widget.EditText;
-import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.RegisterRequest;
@@ -16,7 +13,6 @@ import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -24,6 +20,9 @@ import retrofit2.Response;
 public class RegisterActivity extends AppCompatActivity {
 
     private static final int MIN_PASSWORD_LENGTH = 6;
+    private static final int MAX_FIELD_LENGTH = 45;
+    private static final int HTTP_BAD_REQUEST = 400;
+    private static final int HTTP_CONFLICT = 409;
 
     private EditText etLogin;
     private EditText etEmail;
@@ -57,11 +56,11 @@ public class RegisterActivity extends AppCompatActivity {
             etLogin.setError("Введите логин");
             return;
         }
-        if (nickname.length() > 45) {
-            etLogin.setError("Не больше 45 символов");
+        if (nickname.length() > MAX_FIELD_LENGTH) {
+            etLogin.setError("Не больше " + MAX_FIELD_LENGTH + " символов");
             return;
         }
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || email.length() > 45) {
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || email.length() > MAX_FIELD_LENGTH) {
             etEmail.setError("Введите корректную почту");
             return;
         }
@@ -76,34 +75,40 @@ public class RegisterActivity extends AppCompatActivity {
 
         btnRegister.setEnabled(false);
 
-        ApiClient.getApi().register(new RegisterRequest(nickname, email, password))
-                .enqueue(new Callback<User>() {
-                    @Override
-                    public void onResponse(Call<User> call, Response<User> response) {
-                        btnRegister.setEnabled(true);
-                        if (response.isSuccessful() && response.body() != null) {
-                            SessionManager.save(RegisterActivity.this, response.body());
-                            Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(intent);
-                            finish();
-                        } else if (response.code() == 409) {
-                            toast("Логин или почта уже заняты");
-                        } else if (response.code() == 400) {
-                            toast("Проверьте введённые данные");
-                        } else {
-                            toast("Ошибка сервера: " + response.code());
-                        }
-                    }
+        ApiClient.getApi()
+                .register(new RegisterRequest(nickname, email, password))
+                .enqueue(
+                        new Callback<User>() {
+                            @Override
+                            public void onResponse(Call<User> call, Response<User> response) {
+                                btnRegister.setEnabled(true);
+                                if (response.isSuccessful() && response.body() != null) {
+                                    SessionManager.save(RegisterActivity.this, response.body());
+                                    Intent intent =
+                                            new Intent(RegisterActivity.this, MainActivity.class);
+                                    intent.addFlags(
+                                            Intent.FLAG_ACTIVITY_NEW_TASK
+                                                    | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                    startActivity(intent);
+                                    finish();
+                                } else if (response.code() == HTTP_CONFLICT) {
+                                    toast("Логин или почта уже заняты");
+                                } else if (response.code() == HTTP_BAD_REQUEST) {
+                                    toast("Проверьте введённые данные");
+                                } else {
+                                    toast("Ошибка сервера: " + response.code());
+                                }
+                            }
 
-                    @Override
-                    public void onFailure(Call<User> call, Throwable t) {
-                        btnRegister.setEnabled(true);
-                        toast("Нет связи с сервером");
-                    }
-                });
+                            @Override
+                            public void onFailure(Call<User> call, Throwable t) {
+                                btnRegister.setEnabled(true);
+                                toast("Нет связи с сервером");
+                            }
+                        });
     }
 
     private void toast(String text) {
         CustomToast.showError(this, text);
-    }}
+    }
+}

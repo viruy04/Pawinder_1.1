@@ -5,9 +5,7 @@ import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
-
 import androidx.appcompat.widget.AppCompatImageView;
-
 import com.example.pawinder_11.R;
 
 public class PawLoaderView extends AppCompatImageView {
