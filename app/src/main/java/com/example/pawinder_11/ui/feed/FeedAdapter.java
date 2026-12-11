@@ -1,27 +1,24 @@
 package com.example.pawinder_11.ui.feed;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.R;
-import com.example.pawinder_11.utils.TranslationManager;
+import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
-
+import com.example.pawinder_11.utils.TranslationManager;
 import java.util.List;
 
 public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder> {

@@ -32,10 +32,14 @@ public class Pet {
     @SerializedName("temperament")
     private String temperament;
 
-    @SerializedName(value = "activityLevel", alternate = {"activity_level"})
+    @SerializedName(
+            value = "activityLevel",
+            alternate = {"activity_level"})
     private String activityLevel;
 
-    @SerializedName(value = "photoUrl", alternate = {"photo_url"})
+    @SerializedName(
+            value = "photoUrl",
+            alternate = {"photo_url"})
     private String photoUrl;
 
     @SerializedName("sex")
@@ -44,34 +48,87 @@ public class Pet {
     @SerializedName("type")
     private PetType type;
 
-    public int getId() { return id; }
-    public String getApiPetId() { return apiPetId; }
-    public String getName() { return name; }
-    public String getBreed() { return breed; }
-    public String getBirthday() { return birthday; }
-    public String getDescription() { return description; }
-    public String getHabits() { return habits; }
-    public String getTemperament() { return temperament; }
-    public String getActivityLevel() { return activityLevel; }
-    public String getPhotoUrl() { return photoUrl; }
-    public Sex getSex() { return sex; }
-    public PetType getType() { return type; }
+    public int getId() {
+        return id;
+    }
+
+    public String getApiPetId() {
+        return apiPetId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getBreed() {
+        return breed;
+    }
+
+    public String getBirthday() {
+        return birthday;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getHabits() {
+        return habits;
+    }
+
+    public String getTemperament() {
+        return temperament;
+    }
+
+    public String getActivityLevel() {
+        return activityLevel;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl;
+    }
+
+    public Sex getSex() {
+        return sex;
+    }
+
+    public PetType getType() {
+        return type;
+    }
 
     public static class Sex {
-        @SerializedName(value = "id", alternate = {"id_sex"})
+        @SerializedName(
+                value = "id",
+                alternate = {"id_sex"})
         private int id;
+
         @SerializedName("sexName")
         private String sexName;
-        public int getId() { return id; }
-        public String getSexName() { return sexName; }
+
+        public int getId() {
+            return id;
+        }
+
+        public String getSexName() {
+            return sexName;
+        }
     }
 
     public static class PetType {
-        @SerializedName(value = "id", alternate = {"id_type"})
+        @SerializedName(
+                value = "id",
+                alternate = {"id_type"})
         private int id;
+
         @SerializedName("typeName")
         private String typeName;
-        public int getId() { return id; }
-        public String getTypeName() { return typeName; }
+
+        public int getId() {
+            return id;
+        }
+
+        public String getTypeName() {
+            return typeName;
+        }
     }
 }

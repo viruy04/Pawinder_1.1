@@ -24,12 +24,10 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
-
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
@@ -40,7 +38,6 @@ import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.google.android.material.button.MaterialButton;
-
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -53,7 +50,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -193,43 +189,65 @@ public class SwipeFragment extends Fragment {
         int horizontal = dpToPx(20);
         form.setPadding(horizontal, dpToPx(8), horizontal, dpToPx(4));
 
-        Spinner typeSpinner = addFilterSpinner(form, "Вид животного", new String[]{"Любой", "Кошки", "Собаки"}, selectedType);
-        Spinner sexSpinner = addFilterSpinner(form, "Пол", new String[]{"Любой", "Мальчик", "Девочка"}, selectedSex);
-        Spinner ageSpinner = addFilterSpinner(form, "Возраст", new String[]{"Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"}, selectedAge);
+        Spinner typeSpinner =
+                addFilterSpinner(
+                        form,
+                        "Вид животного",
+                        new String[] {"Любой", "Кошки", "Собаки"},
+                        selectedType);
+        Spinner sexSpinner =
+                addFilterSpinner(
+                        form, "Пол", new String[] {"Любой", "Мальчик", "Девочка"}, selectedSex);
+        Spinner ageSpinner =
+                addFilterSpinner(
+                        form,
+                        "Возраст",
+                        new String[] {
+                            "Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                        },
+                        selectedAge);
         Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
-        Spinner activitySpinner = addFilterSpinner(form, "Активность", new String[]{"Любая", "Низкая", "Умеренная", "Высокая"}, selectedActivity);
+        Spinner activitySpinner =
+                addFilterSpinner(
+                        form,
+                        "Активность",
+                        new String[] {"Любая", "Низкая", "Умеренная", "Высокая"},
+                        selectedActivity);
 
         ScrollView scrollView = new ScrollView(requireContext());
         scrollView.setFillViewport(true);
         scrollView.addView(form);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle("Фильтры питомцев")
-                .setView(scrollView)
-                .setNegativeButton("Отмена", null)
-                .setNeutralButton("Сбросить", null)
-                .setPositiveButton("Применить", null)
-                .create();
+        AlertDialog dialog =
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Фильтры питомцев")
+                        .setView(scrollView)
+                        .setNegativeButton("Отмена", null)
+                        .setNeutralButton("Сбросить", null)
+                        .setPositiveButton("Применить", null)
+                        .create();
 
         dialog.setOnShowListener(ignored -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                selectedType = typeSpinner.getSelectedItem().toString();
-                selectedSex = sexSpinner.getSelectedItem().toString();
-                selectedAge = ageSpinner.getSelectedItem().toString();
-                selectedBreed = breedSpinner.getSelectedItem().toString();
-                selectedActivity = activitySpinner.getSelectedItem().toString();
-                applySwipeFilters();
-                dialog.dismiss();
-            });
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                selectedType = "Любой";
-                selectedSex = "Любой";
-                selectedAge = "Любой";
-                selectedBreed = "Любая";
-                selectedActivity = "Любая";
-                applySwipeFilters();
-                dialog.dismiss();
-            });
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
+                        selectedType = typeSpinner.getSelectedItem().toString();
+                        selectedSex = sexSpinner.getSelectedItem().toString();
+                        selectedAge = ageSpinner.getSelectedItem().toString();
+                        selectedBreed = breedSpinner.getSelectedItem().toString();
+                        selectedActivity = activitySpinner.getSelectedItem().toString();
+                        applySwipeFilters();
+                        dialog.dismiss();
+                    });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                    .setOnClickListener(v -> {
+                        selectedType = "Любой";
+                        selectedSex = "Любой";
+                        selectedAge = "Любой";
+                        selectedBreed = "Любая";
+                        selectedActivity = "Любая";
+                        applySwipeFilters();
+                        dialog.dismiss();
+                    });
         });
         dialog.show();
     }
@@ -248,40 +266,54 @@ public class SwipeFragment extends Fragment {
         content.addView(enabled);
 
         TextView explanation = new TextView(requireContext());
-        explanation.setText("Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима.");
+        explanation.setText(
+                "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима.");
         explanation.setTextSize(14);
         explanation.setTextColor(Color.DKGRAY);
-        LinearLayout.LayoutParams explanationParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams explanationParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         explanationParams.topMargin = dpToPx(8);
         content.addView(explanation, explanationParams);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle("Умный подбор")
-                .setView(content)
-                .setNegativeButton("Закрыть", null)
-                .setNeutralButton("Сбросить прогресс", null)
-                .setPositiveButton("Сохранить", null)
-                .create();
+        AlertDialog dialog =
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Умный подбор")
+                        .setView(content)
+                        .setNegativeButton("Закрыть", null)
+                        .setNeutralButton("Сбросить прогресс", null)
+                        .setPositiveButton("Сохранить", null)
+                        .create();
 
         dialog.setOnShowListener(ignored -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                smartModeEnabled = enabled.isChecked();
-                smartPrefs.edit().putBoolean(userKey("enabled"), smartModeEnabled).apply();
-                updateSmartButton();
-                applySwipeFilters();
-                dialog.dismiss();
-            });
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Сбросить обучение?")
-                            .setMessage("История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений.")
-                            .setNegativeButton("Отмена", null)
-                            .setPositiveButton("Сбросить", (d, which) -> {
-                                resetSmartProgress();
-                                applySwipeFilters();
-                                if (isAdded()) Toast.makeText(requireContext(), "Прогресс умного подбора сброшен", Toast.LENGTH_SHORT).show();
-                            }).show());
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
+                        smartModeEnabled = enabled.isChecked();
+                        smartPrefs.edit().putBoolean(userKey("enabled"), smartModeEnabled).apply();
+                        updateSmartButton();
+                        applySwipeFilters();
+                        dialog.dismiss();
+                    });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                    .setOnClickListener(v ->
+                            new AlertDialog.Builder(requireContext())
+                                    .setTitle("Сбросить обучение?")
+                                    .setMessage(
+                                            "История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений.")
+                                    .setNegativeButton("Отмена", null)
+                                    .setPositiveButton(
+                                            "Сбросить",
+                                            (d, which) -> {
+                                                resetSmartProgress();
+                                                applySwipeFilters();
+                                                if (isAdded())
+                                                    Toast.makeText(
+                                                                    requireContext(),
+                                                                    "Прогресс умного подбора сброшен",
+                                                                    Toast.LENGTH_SHORT)
+                                                            .show();
+                                            })
+                                    .show());
         });
         dialog.show();
     }
@@ -289,7 +321,8 @@ public class SwipeFragment extends Fragment {
     private void updateSmartButton() {
         if (btnSmartMode == null) return;
         if (btnSmartMode instanceof MaterialButton) {
-            ((MaterialButton) btnSmartMode).setText(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл.");
+            ((MaterialButton) btnSmartMode)
+                    .setText(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл.");
         }
     }
 
@@ -299,8 +332,12 @@ public class SwipeFragment extends Fragment {
 
     private void resetSmartProgress() {
         if (smartPrefs == null) return;
-        smartPrefs.edit().remove(userKey("liked_pet_ids")).remove(userKey("enabled"))
-                .putBoolean(userKey("enabled"), smartModeEnabled).apply();
+        smartPrefs
+                .edit()
+                .remove(userKey("liked_pet_ids"))
+                .remove(userKey("enabled"))
+                .putBoolean(userKey("enabled"), smartModeEnabled)
+                .apply();
         String prefix = userKey("count_");
         SharedPreferences.Editor editor = smartPrefs.edit();
         for (String key : smartPrefs.getAll().keySet()) {
@@ -326,9 +363,11 @@ public class SwipeFragment extends Fragment {
         editor.apply();
     }
 
-    private void incrementPreference(SharedPreferences.Editor editor, String category, String value) {
+    private void incrementPreference(
+            SharedPreferences.Editor editor, String category, String value) {
         if (value == null || value.isEmpty()) return;
-        String key = userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
+        String key =
+                userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
         int current = smartPrefs.getInt(key, 0);
         editor.putInt(key, current + 1);
     }
@@ -383,10 +422,33 @@ public class SwipeFragment extends Fragment {
 
     private String getDogSize(Pet pet) {
         String breed = normalized(pet.getBreed());
-        String[] smallBreeds = {"chihuahua", "чихуахуа", "yorkshire", "йорк", "pomeranian", "померан",
-                "spitz", "шпиц", "toy", "той-", "той терьер", "малый пудель", "мальтезе", "maltese",
-                "shih tzu", "ши-тцу", "ши тцу", "pug", "мопс", "dachshund", "такса",
-                "jack russell", "джек рассел", "французский бульдог", "french bulldog"};
+        String[] smallBreeds = {
+            "chihuahua",
+            "чихуахуа",
+            "yorkshire",
+            "йорк",
+            "pomeranian",
+            "померан",
+            "spitz",
+            "шпиц",
+            "toy",
+            "той-",
+            "той терьер",
+            "малый пудель",
+            "мальтезе",
+            "maltese",
+            "shih tzu",
+            "ши-тцу",
+            "ши тцу",
+            "pug",
+            "мопс",
+            "dachshund",
+            "такса",
+            "jack russell",
+            "джек рассел",
+            "французский бульдог",
+            "french bulldog"
+        };
         for (String token : smallBreeds) {
             if (breed.contains(token)) return "маленькая";
         }
@@ -395,7 +457,8 @@ public class SwipeFragment extends Fragment {
 
     private double preferenceWeight(String category, String value) {
         if (value == null || value.isEmpty()) return 0;
-        String key = userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
+        String key =
+                userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
         return Math.log1p(smartPrefs.getInt(key, 0));
     }
 
@@ -412,22 +475,25 @@ public class SwipeFragment extends Fragment {
     private void sortBySmartPreferences(List<Pet> pets) {
         if (!smartModeEnabled || pets == null || pets.size() < 2) return;
         Collections.shuffle(pets, new Random(System.currentTimeMillis()));
-        Collections.sort(pets, (left, right) -> Double.compare(getSmartScore(right), getSmartScore(left)));
+        Collections.sort(
+                pets, (left, right) -> Double.compare(getSmartScore(right), getSmartScore(left)));
     }
 
-    private Spinner addFilterSpinner(LinearLayout parent, String label, String[] options, String selected) {
+    private Spinner addFilterSpinner(
+            LinearLayout parent, String label, String[] options, String selected) {
         TextView title = new TextView(requireContext());
         title.setText(label);
         title.setTextSize(14);
         title.setTextColor(Color.BLACK);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams titleParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dpToPx(10);
         parent.addView(title, titleParams);
 
         Spinner spinner = new Spinner(requireContext());
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, options);
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, options);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
         int selectedIndex = 0;
@@ -438,8 +504,9 @@ public class SwipeFragment extends Fragment {
             }
         }
         spinner.setSelection(selectedIndex);
-        parent.addView(spinner, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48)));
+        parent.addView(
+                spinner,
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48)));
         return spinner;
     }
 
@@ -471,13 +538,19 @@ public class SwipeFragment extends Fragment {
         if (!"Любой".equals(selectedType) && !matchesType(pet, selectedType)) return false;
 
         String sex = pet.getSex() == null ? "" : safeLower(pet.getSex().getSexName());
-        if ("Мальчик".equals(selectedSex) && !(sex.contains("маль") || sex.contains("male") || sex.equals("m"))) return false;
-        if ("Девочка".equals(selectedSex) && !(sex.contains("дев") || sex.contains("жен") || sex.contains("female") || sex.equals("f"))) return false;
+        if ("Мальчик".equals(selectedSex)
+                && !(sex.contains("маль") || sex.contains("male") || sex.equals("m"))) return false;
+        if ("Девочка".equals(selectedSex)
+                && !(sex.contains("дев")
+                        || sex.contains("жен")
+                        || sex.contains("female")
+                        || sex.equals("f"))) return false;
 
         if (!"Любой".equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
 
         if (!"Любая".equals(selectedBreed)) {
-            if (pet.getBreed() == null || !selectedBreed.equalsIgnoreCase(pet.getBreed().trim())) return false;
+            if (pet.getBreed() == null || !selectedBreed.equalsIgnoreCase(pet.getBreed().trim()))
+                return false;
         }
 
         if (!"Любая".equals(selectedActivity)) {
@@ -495,18 +568,24 @@ public class SwipeFragment extends Fragment {
     }
 
     private boolean matchesAge(Pet pet, String ageFilter) {
-        if (pet == null || pet.getBirthday() == null || pet.getBirthday().trim().isEmpty()) return false;
+        if (pet == null || pet.getBirthday() == null || pet.getBirthday().trim().isEmpty())
+            return false;
         int years = getAgeInYears(pet.getBirthday());
         if (years < 0) {
             Log.w("SWIPE_FILTER", "Некорректная дата рождения: " + pet.getBirthday());
             return false;
         }
         switch (ageFilter) {
-            case "До 1 года": return years < 1;
-            case "1–3 года": return years >= 1 && years <= 3;
-            case "4–7 лет": return years >= 4 && years <= 7;
-            case "8 лет и старше": return years >= 8;
-            default: return true;
+            case "До 1 года":
+                return years < 1;
+            case "1–3 года":
+                return years >= 1 && years <= 3;
+            case "4–7 лет":
+                return years >= 4 && years <= 7;
+            case "8 лет и старше":
+                return years >= 8;
+            default:
+                return true;
         }
     }
 
@@ -686,12 +765,13 @@ public class SwipeFragment extends Fragment {
     @SuppressLint("ClickableViewAccessibility")
     private void setupSwipeAndLongPressGesture() {
         final Handler handler = new Handler(Looper.getMainLooper());
-        final Runnable longPressRunnable = () -> {
-            if (!currentPhotoUrl.isEmpty()) {
-                longPressTriggered = true;
-                showFullImageDialog(currentPhotoUrl);
-            }
-        };
+        final Runnable longPressRunnable =
+                () -> {
+                    if (!currentPhotoUrl.isEmpty()) {
+                        longPressTriggered = true;
+                        showFullImageDialog(currentPhotoUrl);
+                    }
+                };
 
         petCardView.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
@@ -729,7 +809,8 @@ public class SwipeFragment extends Fragment {
                     } else if (Math.abs(deltaX) < TAP_SLOP_PX && Math.abs(deltaY) < TAP_SLOP_PX) {
                         if (petList != null && currentIndex < petList.size()) {
                             Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
-                            intent.putExtra(PetDetailsActivity.EXTRA_PET_ID,
+                            intent.putExtra(
+                                    PetDetailsActivity.EXTRA_PET_ID,
                                     petList.get(currentIndex).getId());
                             startActivity(intent);
                         }
@@ -808,7 +889,8 @@ public class SwipeFragment extends Fragment {
         if (petList == null || petList.isEmpty()) return;
 
         if (smartModeEnabled && currentIndex + 1 < petList.size()) {
-            List<Pet> remaining = new ArrayList<>(petList.subList(currentIndex + 1, petList.size()));
+            List<Pet> remaining =
+                    new ArrayList<>(petList.subList(currentIndex + 1, petList.size()));
             sortBySmartPreferences(remaining);
             for (int i = 0; i < remaining.size(); i++) {
                 petList.set(currentIndex + 1 + i, remaining.get(i));
