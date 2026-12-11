@@ -20,6 +20,23 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSmartMode"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="8dp"
+        android:text="Умный подбор: выкл."
+        android:textAllCaps="false"
+        android:textColor="#333333"
+        android:textSize="12sp"
+        app:backgroundTint="#FFFFFF"
+        app:cornerRadius="22dp"
+        app:strokeColor="#DDDDDD"
+        app:strokeWidth="1dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/btnSwipeFilters" />
+
     <TextView
         android:id="@+id/tvSwipeEmpty"
         android:layout_width="0dp"

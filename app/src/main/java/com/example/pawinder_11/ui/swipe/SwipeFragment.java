@@ -22,6 +22,8 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.CheckBox;
+import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -40,6 +42,11 @@ import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Random;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -70,7 +77,14 @@ public class SwipeFragment extends Fragment {
     private int currentIndex = 0;
 
     private View btnSwipeFilters;
+    private View btnSmartMode;
     private TextView tvSwipeEmpty;
+
+    // Настройки и история умного подбора хранятся отдельно для каждого пользователя.
+    private static final String SMART_PREFS = "smart_pet_recommendations";
+    private boolean smartModeEnabled = false;
+    private SharedPreferences smartPrefs;
+    private int currentUserId = -1;
 
     private String selectedType = "Любой";
     private String selectedSex = "Любой";
@@ -108,8 +122,14 @@ public class SwipeFragment extends Fragment {
         tvPetName = view.findViewById(R.id.tvPetName);
         tvPetDescription = view.findViewById(R.id.tvPetDescription);
         btnSwipeFilters = view.findViewById(R.id.btnSwipeFilters);
+        btnSmartMode = view.findViewById(R.id.btnSmartMode);
         tvSwipeEmpty = view.findViewById(R.id.tvSwipeEmpty);
+        currentUserId = SessionManager.getUserId(requireContext());
+        smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, android.content.Context.MODE_PRIVATE);
+        smartModeEnabled = smartPrefs.getBoolean(userKey("enabled"), false);
+        updateSmartButton();
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
+        btnSmartMode.setOnClickListener(v -> showSmartModeDialog());
 
         btnDislike = view.findViewById(R.id.btnDislike);
         btnLike = view.findViewById(R.id.btnLike);
@@ -135,7 +155,7 @@ public class SwipeFragment extends Fragment {
                     currentIndex = 0;
 
                     preloadAllPetImages();
-                    showCurrentPetOrEmpty();
+                    applySwipeFilters();
                 } else {
                     progressBar.setVisibility(View.GONE);
                     if (getContext() != null) {
@@ -204,6 +224,171 @@ public class SwipeFragment extends Fragment {
         dialog.show();
     }
 
+    private void showSmartModeDialog() {
+        if (!isAdded()) return;
+
+        LinearLayout content = new LinearLayout(requireContext());
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dpToPx(22), dpToPx(8), dpToPx(22), dpToPx(8));
+
+        CheckBox enabled = new CheckBox(requireContext());
+        enabled.setText("Использовать умный подбор");
+        enabled.setTextSize(16);
+        enabled.setChecked(smartModeEnabled);
+        content.addView(enabled);
+
+        TextView explanation = new TextView(requireContext());
+        explanation.setText("Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима.");
+        explanation.setTextSize(14);
+        explanation.setTextColor(Color.DKGRAY);
+        LinearLayout.LayoutParams explanationParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        explanationParams.topMargin = dpToPx(8);
+        content.addView(explanation, explanationParams);
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle("Умный подбор")
+                .setView(content)
+                .setNegativeButton("Закрыть", null)
+                .setNeutralButton("Сбросить прогресс", null)
+                .setPositiveButton("Сохранить", null)
+                .create();
+
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                smartModeEnabled = enabled.isChecked();
+                smartPrefs.edit().putBoolean(userKey("enabled"), smartModeEnabled).apply();
+                updateSmartButton();
+                applySwipeFilters();
+                dialog.dismiss();
+            });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle("Сбросить обучение?")
+                            .setMessage("История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений.")
+                            .setNegativeButton("Отмена", null)
+                            .setPositiveButton("Сбросить", (d, which) -> {
+                                resetSmartProgress();
+                                applySwipeFilters();
+                                if (isAdded()) Toast.makeText(requireContext(), "Прогресс умного подбора сброшен", Toast.LENGTH_SHORT).show();
+                            }).show());
+        });
+        dialog.show();
+    }
+
+    private void updateSmartButton() {
+        if (btnSmartMode == null) return;
+        if (smartModeEnabled) {
+            ((com.google.android.material.button.MaterialButton) btnSmartMode).setText("Умный подбор: вкл.");
+        } else {
+            ((com.google.android.material.button.MaterialButton) btnSmartMode).setText("Умный подбор: выкл.");
+        }
+    }
+
+    private String userKey(String suffix) {
+        return "user_" + currentUserId + "_" + suffix;
+    }
+
+    private void resetSmartProgress() {
+        if (smartPrefs == null) return;
+        smartPrefs.edit().remove(userKey("liked_pet_ids")).remove(userKey("enabled"))
+                .putBoolean(userKey("enabled"), smartModeEnabled).apply();
+        // Счётчики предпочтений хранятся с префиксом пользователя — удаляем только их.
+        String prefix = userKey("count_");
+        SharedPreferences.Editor editor = smartPrefs.edit();
+        for (String key : smartPrefs.getAll().keySet()) {
+            if (key.startsWith(prefix)) editor.remove(key);
+        }
+        editor.apply();
+    }
+
+    private void recordLikePreference(Pet pet) {
+        if (smartPrefs == null || pet == null || currentUserId == -1) return;
+        String likedKey = userKey("liked_pet_ids");
+        Set<String> likedIds = new HashSet<>(smartPrefs.getStringSet(likedKey, new HashSet<>()));
+        String petId = String.valueOf(pet.getId());
+        // Повторный показ и повторный лайк одной анкеты не должны накручивать обучение.
+        if (!likedIds.add(petId)) return;
+
+        SharedPreferences.Editor editor = smartPrefs.edit();
+        editor.putStringSet(likedKey, likedIds);
+        incrementPreference(editor, "type", getPetType(pet));
+        incrementPreference(editor, "breed", normalized(pet.getBreed()));
+        incrementPreference(editor, "activity", normalized(pet.getActivityLevel()));
+        incrementPreference(editor, "age", getAgeGroup(pet));
+        if (isDog(pet)) incrementPreference(editor, "dog_size", getDogSize(pet));
+        editor.apply();
+    }
+
+    private void incrementPreference(SharedPreferences.Editor editor, String category, String value) {
+        if (value == null || value.isEmpty()) return;
+        String key = userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
+        int current = smartPrefs.getInt(key, 0);
+        editor.putInt(key, current + 1);
+    }
+
+    private String normalized(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String getPetType(Pet pet) {
+        return pet.getType() == null ? "" : normalized(pet.getType().getTypeName());
+    }
+
+    private boolean isDog(Pet pet) {
+        String type = getPetType(pet);
+        return type.contains("dog") || type.contains("соб");
+    }
+
+    private String getAgeGroup(Pet pet) {
+        if (pet.getBirthday() == null) return "";
+        try {
+            int age = Period.between(LocalDate.parse(pet.getBirthday().trim()), LocalDate.now()).getYears();
+            if (age < 1) return "до_года";
+            if (age <= 3) return "1_3_года";
+            if (age <= 7) return "4_7_лет";
+            return "8_лет_и_старше";
+        } catch (DateTimeParseException e) {
+            return "";
+        }
+    }
+
+    // В текущей модели нет отдельного поля размера, поэтому размер собаки определяется по породе.
+    private String getDogSize(Pet pet) {
+        String breed = normalized(pet.getBreed());
+        String[] smallBreeds = {"chihuahua", "чихуахуа", "yorkshire", "йорк", "pomeranian", "померан",
+                "spitz", "шпиц", "toy", "той-", "той терьер", "малый пудель", "мальтезе", "maltese",
+                "shih tzu", "ши-тцу", "ши тцу", "pug", "мопс", "dachshund", "такса",
+                "jack russell", "джек рассел", "французский бульдог", "french bulldog"};
+        for (String token : smallBreeds) {
+            if (breed.contains(token)) return "маленькая";
+        }
+        return "другая";
+    }
+
+    private double preferenceWeight(String category, String value) {
+        if (value == null || value.isEmpty()) return 0;
+        String key = userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
+        return Math.log1p(smartPrefs.getInt(key, 0));
+    }
+
+    private double getSmartScore(Pet pet) {
+        if (!smartModeEnabled || smartPrefs == null) return 0;
+        double score = 5.0 * preferenceWeight("type", getPetType(pet));
+        score += 3.5 * preferenceWeight("breed", normalized(pet.getBreed()));
+        score += 1.8 * preferenceWeight("activity", normalized(pet.getActivityLevel()));
+        score += 1.2 * preferenceWeight("age", getAgeGroup(pet));
+        if (isDog(pet)) score += 3.0 * preferenceWeight("dog_size", getDogSize(pet));
+        return score;
+    }
+
+    private void sortBySmartPreferences(List<Pet> pets) {
+        if (!smartModeEnabled || pets == null || pets.size() < 2) return;
+        // Сначала перемешиваем, затем стабильная сортировка не даёт одинаковым карточкам идти одним порядком.
+        Collections.shuffle(pets, new Random(System.currentTimeMillis()));
+        Collections.sort(pets, (left, right) -> Double.compare(getSmartScore(right), getSmartScore(left)));
+    }
+
     private Spinner addFilterSpinner(LinearLayout parent, String label, String[] options, String selected) {
         TextView title = new TextView(requireContext());
         title.setText(label);
@@ -250,6 +435,7 @@ public class SwipeFragment extends Fragment {
         for (Pet pet : allPets) {
             if (matchesSwipeFilters(pet)) filtered.add(pet);
         }
+        sortBySmartPreferences(filtered);
         petList = filtered;
         currentIndex = 0;
         showCurrentPetOrEmpty();
@@ -556,6 +742,7 @@ public class SwipeFragment extends Fragment {
 
         // Свайп вправо / правая кнопка — добавляем текущего питомца в избранное
         if (isRight) {
+            recordLikePreference(petList.get(currentIndex));
             addCurrentPetToFavorites();
         }
 
@@ -604,9 +791,21 @@ public class SwipeFragment extends Fragment {
     private void showNextPet() {
         if (petList == null || petList.isEmpty()) return;
 
+        // После каждого решения пересортировываем ещё не просмотренные анкеты.
+        // Уже просмотренные карточки не перемещаются, текущая позиция не сбивается.
+        if (smartModeEnabled && currentIndex + 1 < petList.size()) {
+            List<Pet> remaining = new ArrayList<>(petList.subList(currentIndex + 1, petList.size()));
+            sortBySmartPreferences(remaining);
+            for (int i = 0; i < remaining.size(); i++) {
+                petList.set(currentIndex + 1 + i, remaining.get(i));
+            }
+        }
+
         currentIndex++;
         if (currentIndex >= petList.size()) {
             currentIndex = 0;
+            // На новом круге применяем уже обновлённые предпочтения ко всему каталогу.
+            sortBySmartPreferences(petList);
         }
 
         displayPet(petList.get(currentIndex));
