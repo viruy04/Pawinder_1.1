@@ -25,6 +25,7 @@ import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.City;
 import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.model.Profile;
 import com.example.pawinder_11.model.ProfileUpdateRequest;
 import com.example.pawinder_11.ui.auth.LoginActivity;
@@ -204,6 +205,11 @@ public class FavoritesFragment extends Fragment {
             }
 
             btnFavRemove.setOnClickListener(v -> removeFavorite(pet));
+            item.setOnClickListener(v -> {
+                Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
+                intent.putExtra(PetDetailsActivity.EXTRA_PET_ID, pet.getId());
+                startActivity(intent);
+            });
             favoritesList.addView(item);
         }
     }

@@ -12,30 +12,62 @@ public class Pet {
     @SerializedName("name")
     private String name;
 
+    @SerializedName("breed")
+    private String breed;
+
+    // LocalDate с backend приходит строкой вида yyyy-MM-dd.
+    @SerializedName("birthday")
+    private String birthday;
+
     @SerializedName("description")
     private String description;
+
+    @SerializedName("habits")
+    private String habits;
+
+    @SerializedName("temperament")
+    private String temperament;
+
+    @SerializedName(value = "activityLevel", alternate = {"activity_level"})
+    private String activityLevel;
 
     @SerializedName(value = "photoUrl", alternate = {"photo_url"})
     private String photoUrl;
 
-    // Геттеры
-    public int getId() {
-        return id;
+    @SerializedName("sex")
+    private Sex sex;
+
+    @SerializedName("type")
+    private PetType type;
+
+    public int getId() { return id; }
+    public String getApiPetId() { return apiPetId; }
+    public String getName() { return name; }
+    public String getBreed() { return breed; }
+    public String getBirthday() { return birthday; }
+    public String getDescription() { return description; }
+    public String getHabits() { return habits; }
+    public String getTemperament() { return temperament; }
+    public String getActivityLevel() { return activityLevel; }
+    public String getPhotoUrl() { return photoUrl; }
+    public Sex getSex() { return sex; }
+    public PetType getType() { return type; }
+
+    public static class Sex {
+        @SerializedName(value = "id", alternate = {"id_sex"})
+        private int id;
+        @SerializedName("sexName")
+        private String sexName;
+        public int getId() { return id; }
+        public String getSexName() { return sexName; }
     }
 
-    public String getApiPetId() {
-        return apiPetId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public String getPhotoUrl() {
-        return photoUrl;
+    public static class PetType {
+        @SerializedName(value = "id", alternate = {"id_type"})
+        private int id;
+        @SerializedName("typeName")
+        private String typeName;
+        public int getId() { return id; }
+        public String getTypeName() { return typeName; }
     }
 }

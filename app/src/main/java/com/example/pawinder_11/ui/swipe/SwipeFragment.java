@@ -1,6 +1,7 @@
 package com.example.pawinder_11.ui.swipe;
 
 import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -25,11 +26,13 @@ import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
+import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +58,7 @@ public class SwipeFragment extends Fragment {
     private int currentIndex = 0;
 
     private String currentPhotoUrl = ""; // Для хранения текущей ссылки на фото
+    private boolean longPressTriggered = false;
 
     // Переменные для свайпа
     private float dX, dY;
@@ -133,7 +137,7 @@ public class SwipeFragment extends Fragment {
             String url = p.getPhotoUrl();
             if (url != null && !url.trim().isEmpty()) {
                 if (url.startsWith("/")) {
-                    url = "https://pawinder-server.onrender.com/" + url;
+                    url = BuildConfig.SERVER_BASE_URL + url.replaceFirst("^/", "");
                 }
                 Glide.with(requireContext())
                         .load(url)
@@ -199,7 +203,7 @@ public class SwipeFragment extends Fragment {
         String photoUrl = pet.getPhotoUrl();
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
             if (photoUrl.startsWith("/")) {
-                photoUrl = "https://pawinder-server.onrender.com/" + photoUrl;
+                photoUrl = BuildConfig.SERVER_BASE_URL + photoUrl.replaceFirst("^/", "");
             }
             currentPhotoUrl = photoUrl;
 
@@ -290,6 +294,7 @@ public class SwipeFragment extends Fragment {
         final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable longPressRunnable = () -> {
             if (!currentPhotoUrl.isEmpty()) {
+                longPressTriggered = true;
                 showFullImageDialog(currentPhotoUrl);
             }
         };
@@ -297,6 +302,7 @@ public class SwipeFragment extends Fragment {
         petCardView.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
+                    longPressTriggered = false;
                     dX = v.getX() - event.getRawX();
                     dY = v.getY() - event.getRawY();
                     startX = event.getRawX();
@@ -326,7 +332,19 @@ public class SwipeFragment extends Fragment {
                     handler.removeCallbacks(longPressRunnable);
 
                     float deltaX = event.getRawX() - startX;
-                    if (Math.abs(deltaX) > 250) {
+                    float deltaY = event.getRawY() - startY;
+                    if (longPressTriggered) {
+                        // Долгое нажатие уже открыло увеличенное фото.
+                        longPressTriggered = false;
+                    } else if (Math.abs(deltaX) < 15 && Math.abs(deltaY) < 15) {
+                        // Короткое нажатие открывает расширенную анкету.
+                        if (petList != null && currentIndex < petList.size()) {
+                            Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
+                            intent.putExtra(PetDetailsActivity.EXTRA_PET_ID,
+                                    petList.get(currentIndex).getId());
+                            startActivity(intent);
+                        }
+                    } else if (Math.abs(deltaX) > 250) {
                         swipeCard(deltaX > 0);
                     } else {
                         v.animate()
