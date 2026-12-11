@@ -3,6 +3,7 @@ package com.example.pawinder_11.ui.swipe;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.app.Dialog;
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -13,6 +14,10 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ArrayAdapter;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -35,7 +40,12 @@ import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -54,8 +64,19 @@ public class SwipeFragment extends Fragment {
     private View btnDislike;
     private View btnLike;
 
+    // allPets хранит полный ответ сервера, petList — только результат фильтрации.
+    private List<Pet> allPets = new ArrayList<>();
     private List<Pet> petList = new ArrayList<>();
     private int currentIndex = 0;
+
+    private View btnSwipeFilters;
+    private TextView tvSwipeEmpty;
+
+    private String selectedType = "Любой";
+    private String selectedSex = "Любой";
+    private String selectedAge = "Любой";
+    private String selectedBreed = "Любая";
+    private String selectedActivity = "Любая";
 
     private String currentPhotoUrl = ""; // Для хранения текущей ссылки на фото
     private boolean longPressTriggered = false;
@@ -86,6 +107,9 @@ public class SwipeFragment extends Fragment {
         ivPetPhoto = view.findViewById(R.id.ivPetPhoto);
         tvPetName = view.findViewById(R.id.tvPetName);
         tvPetDescription = view.findViewById(R.id.tvPetDescription);
+        btnSwipeFilters = view.findViewById(R.id.btnSwipeFilters);
+        tvSwipeEmpty = view.findViewById(R.id.tvSwipeEmpty);
+        btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
 
         btnDislike = view.findViewById(R.id.btnDislike);
         btnLike = view.findViewById(R.id.btnLike);
@@ -106,11 +130,12 @@ public class SwipeFragment extends Fragment {
             @Override
             public void onResponse(Call<List<Pet>> call, Response<List<Pet>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    petList = response.body();
+                    allPets = new ArrayList<>(response.body());
+                    petList = new ArrayList<>(allPets);
                     currentIndex = 0;
 
                     preloadAllPetImages();
-                    displayPet(petList.get(currentIndex));
+                    showCurrentPetOrEmpty();
                 } else {
                     progressBar.setVisibility(View.GONE);
                     if (getContext() != null) {
@@ -128,6 +153,172 @@ public class SwipeFragment extends Fragment {
                 }
             }
         });
+    }
+
+    private void showFiltersDialog() {
+        if (!isAdded()) return;
+
+        LinearLayout form = new LinearLayout(requireContext());
+        form.setOrientation(LinearLayout.VERTICAL);
+        int horizontal = dpToPx(20);
+        form.setPadding(horizontal, dpToPx(8), horizontal, dpToPx(4));
+
+        Spinner typeSpinner = addFilterSpinner(form, "Вид животного", new String[]{"Любой", "Кошки", "Собаки"}, selectedType);
+        Spinner sexSpinner = addFilterSpinner(form, "Пол", new String[]{"Любой", "Мальчик", "Девочка"}, selectedSex);
+        Spinner ageSpinner = addFilterSpinner(form, "Возраст", new String[]{"Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"}, selectedAge);
+        Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
+        Spinner activitySpinner = addFilterSpinner(form, "Активность", new String[]{"Любая", "Низкая", "Умеренная", "Высокая"}, selectedActivity);
+
+        ScrollView scrollView = new ScrollView(requireContext());
+        scrollView.setFillViewport(true);
+        scrollView.addView(form);
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle("Фильтры питомцев")
+                .setView(scrollView)
+                .setNegativeButton("Отмена", null)
+                .setNeutralButton("Сбросить", null)
+                .setPositiveButton("Применить", null)
+                .create();
+
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                selectedType = typeSpinner.getSelectedItem().toString();
+                selectedSex = sexSpinner.getSelectedItem().toString();
+                selectedAge = ageSpinner.getSelectedItem().toString();
+                selectedBreed = breedSpinner.getSelectedItem().toString();
+                selectedActivity = activitySpinner.getSelectedItem().toString();
+                applySwipeFilters();
+                dialog.dismiss();
+            });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                selectedType = "Любой";
+                selectedSex = "Любой";
+                selectedAge = "Любой";
+                selectedBreed = "Любая";
+                selectedActivity = "Любая";
+                applySwipeFilters();
+                dialog.dismiss();
+            });
+        });
+        dialog.show();
+    }
+
+    private Spinner addFilterSpinner(LinearLayout parent, String label, String[] options, String selected) {
+        TextView title = new TextView(requireContext());
+        title.setText(label);
+        title.setTextSize(14);
+        title.setTextColor(Color.BLACK);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = dpToPx(10);
+        parent.addView(title, titleParams);
+
+        Spinner spinner = new Spinner(requireContext());
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item, options);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        int selectedIndex = 0;
+        for (int i = 0; i < options.length; i++) {
+            if (options[i].equals(selected)) {
+                selectedIndex = i;
+                break;
+            }
+        }
+        spinner.setSelection(selectedIndex);
+        parent.addView(spinner, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48)));
+        return spinner;
+    }
+
+    private String[] getBreedOptions() {
+        LinkedHashSet<String> breeds = new LinkedHashSet<>();
+        for (Pet pet : allPets) {
+            if (pet.getBreed() != null && !pet.getBreed().trim().isEmpty()) {
+                breeds.add(pet.getBreed().trim());
+            }
+        }
+        List<String> options = new ArrayList<>();
+        options.add("Любая");
+        options.addAll(breeds);
+        return options.toArray(new String[0]);
+    }
+
+    private void applySwipeFilters() {
+        List<Pet> filtered = new ArrayList<>();
+        for (Pet pet : allPets) {
+            if (matchesSwipeFilters(pet)) filtered.add(pet);
+        }
+        petList = filtered;
+        currentIndex = 0;
+        showCurrentPetOrEmpty();
+    }
+
+    private boolean matchesSwipeFilters(Pet pet) {
+        if (!"Любой".equals(selectedType) && !matchesType(pet, selectedType)) return false;
+
+        String sex = pet.getSex() == null ? "" : safeLower(pet.getSex().getSexName());
+        if ("Мальчик".equals(selectedSex) && !(sex.contains("маль") || sex.contains("male") || sex.equals("m"))) return false;
+        if ("Девочка".equals(selectedSex) && !(sex.contains("дев") || sex.contains("жен") || sex.contains("female") || sex.equals("f"))) return false;
+
+        if (!"Любой".equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
+
+        if (!"Любая".equals(selectedBreed)) {
+            if (pet.getBreed() == null || !selectedBreed.equalsIgnoreCase(pet.getBreed().trim())) return false;
+        }
+
+        if (!"Любая".equals(selectedActivity)) {
+            String activity = safeLower(pet.getActivityLevel());
+            if (!activity.contains(safeLower(selectedActivity))) return false;
+        }
+        return true;
+    }
+
+    private boolean matchesType(Pet pet, String filter) {
+        String type = pet.getType() == null ? "" : safeLower(pet.getType().getTypeName());
+        if ("Кошки".equals(filter)) return type.contains("кош") || type.contains("cat");
+        if ("Собаки".equals(filter)) return type.contains("соб") || type.contains("dog");
+        return true;
+    }
+
+    private boolean matchesAge(Pet pet, String ageFilter) {
+        if (pet.getBirthday() == null || pet.getBirthday().trim().isEmpty()) return false;
+        try {
+            LocalDate birthday = LocalDate.parse(pet.getBirthday().trim());
+            int years = Period.between(birthday, LocalDate.now()).getYears();
+            switch (ageFilter) {
+                case "До 1 года": return years < 1;
+                case "1–3 года": return years >= 1 && years <= 3;
+                case "4–7 лет": return years >= 4 && years <= 7;
+                case "8 лет и старше": return years >= 8;
+                default: return true;
+            }
+        } catch (DateTimeParseException e) {
+            Log.w("SWIPE_FILTER", "Некорректная дата рождения: " + pet.getBirthday());
+            return false;
+        }
+    }
+
+    private String safeLower(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void showCurrentPetOrEmpty() {
+        if (petList == null || petList.isEmpty()) {
+            progressBar.setVisibility(View.GONE);
+            contentContainer.setVisibility(View.VISIBLE);
+            petCardView.setVisibility(View.GONE);
+            View buttons = contentContainer.findViewById(R.id.buttonsLayout);
+            if (buttons != null) buttons.setVisibility(View.GONE);
+            tvSwipeEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        tvSwipeEmpty.setVisibility(View.GONE);
+        petCardView.setVisibility(View.VISIBLE);
+        View buttons = contentContainer.findViewById(R.id.buttonsLayout);
+        if (buttons != null) buttons.setVisibility(View.VISIBLE);
+        displayPet(petList.get(currentIndex));
     }
 
     private void preloadAllPetImages() {
