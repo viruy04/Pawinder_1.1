@@ -3,6 +3,7 @@ package com.example.pawinder_11.ui.favorites;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.AdapterView;
@@ -11,6 +12,7 @@ import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -33,6 +35,7 @@ import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -310,7 +313,9 @@ public class FavoritesFragment extends Fragment {
         tvNickname.setText(
                 orDefault(profile.getNickname(), SessionManager.getNickname(requireContext())));
 
-        avatar.setImageResource(resolveAvatarResource(profile.getAvatar(), profile.getIdAvatar()));
+        int localAvatarId = SessionManager.getAvatarId(requireContext());
+        Integer effectiveAvatarId = localAvatarId != -1 ? localAvatarId : profile.getIdAvatar();
+        avatar.setImageResource(resolveAvatarResource(profile.getAvatar(), effectiveAvatarId));
 
         String name = profile.getName();
         String surname = profile.getSurname();
@@ -543,7 +548,7 @@ public class FavoritesFragment extends Fragment {
      */
     private int resolveAvatarResource(@Nullable String imageName, @Nullable Integer avatarId) {
         if (imageName != null && !imageName.trim().isEmpty()) {
-            String resName = imageName.trim().toLowerCase(java.util.Locale.ROOT);
+            String resName = imageName.trim().toLowerCase(Locale.ROOT);
             int dot = resName.lastIndexOf('.');
             if (dot > 0) {
                 resName = resName.substring(0, dot);
@@ -555,8 +560,15 @@ public class FavoritesFragment extends Fragment {
                 return resId;
             }
         }
-        if (avatarId != null && avatarId >= 1 && avatarId <= avatars.length) {
-            return avatars[avatarId - 1];
+        if (avatarId != null && avatarId > 0) {
+            if (avatarId >= 1 && avatarId <= avatars.length) {
+                return avatars[avatarId - 1];
+            }
+            int index = (avatarId % 10000) - 1;
+            if (index < 0) index = (avatarId % 10) - 1;
+            if (index >= 0 && index < avatars.length) {
+                return avatars[index];
+            }
         }
         return R.drawable.image_def;
     }
@@ -579,16 +591,32 @@ public class FavoritesFragment extends Fragment {
                                         && !response.body().isEmpty()) {
                                     showAvatarDialog(response.body());
                                 } else {
-                                    showErrorToast("Не удалось загрузить аватары");
+                                    Log.w("AVATAR", "Ошибка запроса аватарок (" + response.code() + "), используем резервный выбор");
+                                    showLocalAvatarDialog();
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<List<Avatar>> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showErrorToast(MSG_NO_CONNECTION);
+                                Log.w("AVATAR", "Сбой сети при запросе аватарок, используем резервный выбор", t);
+                                showLocalAvatarDialog();
                             }
                         });
+    }
+
+    private void showLocalAvatarDialog() {
+        List<Avatar> localAvatars = new ArrayList<>();
+        localAvatars.add(new Avatar(1, "image_1.png"));
+        localAvatars.add(new Avatar(2, "image_2.png"));
+        localAvatars.add(new Avatar(3, "image_3.png"));
+        localAvatars.add(new Avatar(30004, "image_4.png"));
+        localAvatars.add(new Avatar(30005, "image_5.png"));
+        localAvatars.add(new Avatar(30006, "image_6.png"));
+        localAvatars.add(new Avatar(30007, "image_7.png"));
+        localAvatars.add(new Avatar(30008, "image_8.png"));
+        localAvatars.add(new Avatar(30009, "image_9.png"));
+        showAvatarDialog(localAvatars);
     }
 
     private void showAvatarDialog(List<Avatar> options) {
@@ -598,7 +626,7 @@ public class FavoritesFragment extends Fragment {
         int padding = dpToPx(10);
         grid.setPadding(padding, padding, padding, padding);
 
-        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        ScrollView scroll = new ScrollView(requireContext());
         scroll.addView(grid);
 
         AlertDialog dialog =
@@ -611,7 +639,7 @@ public class FavoritesFragment extends Fragment {
             // аватар по умолчанию в выбор не попадает
             if (option.getImageName() != null
                     && option.getImageName()
-                            .toLowerCase(java.util.Locale.ROOT)
+                            .toLowerCase(Locale.ROOT)
                             .startsWith("image_def")) {
                 continue;
             }
@@ -638,6 +666,9 @@ public class FavoritesFragment extends Fragment {
     }
 
     private void saveAvatar(int avatarId) {
+        SessionManager.saveAvatarId(requireContext(), avatarId);
+        avatar.setImageResource(resolveAvatarResource(null, avatarId));
+
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
@@ -652,15 +683,14 @@ public class FavoritesFragment extends Fragment {
                                     profile = response.body();
                                     bindProfile();
                                 } else {
-                                    showErrorToast(
-                                            "Не удалось сохранить аватар: " + response.code());
+                                    Log.w("AVATAR", "Сервер вернул " + response.code() + " при сохранении аватара. Аватар сохранён локально.");
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showErrorToast(MSG_NO_CONNECTION);
+                                Log.w("AVATAR", "Сбой сети при сохранении аватара. Аватар сохранён локально.", t);
                             }
                         });
     }
