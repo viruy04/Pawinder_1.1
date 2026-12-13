@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
@@ -48,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
@@ -635,7 +637,7 @@ public class SwipeFragment extends Fragment {
         if (!smartModeEnabled || pets == null || pets.size() < 2) return;
 
         // Считываем настройки один раз на питомца, а не десятки раз из компаратора.
-        java.util.Map<Integer, Double> scores = new java.util.HashMap<>();
+        Map<Integer, Double> scores = new HashMap<>();
         for (Pet pet : pets) {
             if (pet != null) scores.put(pet.getId(), getSmartScore(pet));
         }
@@ -871,7 +873,7 @@ public class SwipeFragment extends Fragment {
                                         Drawable resource,
                                         Object model,
                                         Target<Drawable> target,
-                                        com.bumptech.glide.load.DataSource dataSource,
+                                        DataSource dataSource,
                                         boolean isFirstResource) {
                                     Log.d("PET_PHOTO", "Фото загружено: " + loadedPhotoUrl);
                                     return false;
@@ -946,6 +948,16 @@ public class SwipeFragment extends Fragment {
         return (int) (dp * getResources().getDisplayMetrics().density);
     }
 
+    private boolean isTouchInsideView(View view, MotionEvent event) {
+        if (view == null) return false;
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        int x = location[0];
+        int y = location[1];
+        return event.getRawX() >= x && event.getRawX() <= (x + view.getWidth()) &&
+               event.getRawY() >= y && event.getRawY() <= (y + view.getHeight());
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private void setupSwipeAndLongPressGesture() {
         final Handler handler = new Handler(Looper.getMainLooper());
@@ -991,7 +1003,11 @@ public class SwipeFragment extends Fragment {
                     if (longPressTriggered) {
                         longPressTriggered = false;
                     } else if (Math.abs(deltaX) < TAP_SLOP_PX && Math.abs(deltaY) < TAP_SLOP_PX) {
-                        if (petList != null && currentIndex < petList.size()) {
+                        if (isTouchInsideView(ivPetPhoto, event)) {
+                            if (!currentPhotoUrl.isEmpty()) {
+                                showFullImageDialog(currentPhotoUrl);
+                            }
+                        } else if (petList != null && currentIndex < petList.size()) {
                             Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
                             intent.putExtra(
                                     PetDetailsActivity.EXTRA_PET_ID,
