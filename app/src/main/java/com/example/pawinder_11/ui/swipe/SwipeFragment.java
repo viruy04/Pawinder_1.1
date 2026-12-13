@@ -50,6 +50,8 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -62,6 +64,8 @@ public class SwipeFragment extends Fragment {
 
     private static final int TAP_SLOP_PX = 15;
     private static final int SWIPE_THRESHOLD_PX = 250;
+    private static final int PETS_PAGE_SIZE = 100;
+    private static final int MAX_PET_PAGES = 100;
 
     private View progressBar;
     private View contentContainer;
@@ -79,6 +83,7 @@ public class SwipeFragment extends Fragment {
     private List<Pet> petList = new ArrayList<>();
     private int currentIndex = 0;
     private int displayRequestToken = 0;
+    private boolean isSwiping = false;
 
     private View btnSwipeFilters;
     private View btnSmartMode;
@@ -162,38 +167,79 @@ public class SwipeFragment extends Fragment {
     }
 
     private void loadPetsFromApi() {
-        ApiClient.getApi()
-                .getAllPets()
-                .enqueue(
-                        new Callback<List<Pet>>() {
-                            @Override
-                            public void onResponse(
-                                    Call<List<Pet>> call, Response<List<Pet>> response) {
-                                if (response.isSuccessful()
-                                        && response.body() != null
-                                        && !response.body().isEmpty()) {
-                                    allPets = response.body();
-                                    preloadAllPetImages();
-                                    loadFavoriteIdsThenShow();
-                                } else {
-                                    progressBar.setVisibility(View.GONE);
-                                    if (getContext() != null) {
-                                        CustomToast.showError(
-                                                requireContext(), "Список питомцев пуст");
-                                    }
-                                }
-                            }
+        progressBar.setVisibility(View.VISIBLE);
+        contentContainer.setVisibility(View.GONE);
+        Map<String, Pet> collectedPets = new LinkedHashMap<>();
+        loadPetsPage(0, collectedPets);
+    }
 
-                            @Override
-                            public void onFailure(Call<List<Pet>> call, Throwable t) {
-                                progressBar.setVisibility(View.GONE);
-                                Log.e("API_ERROR", "Ошибка сети", t);
-                                if (getContext() != null) {
-                                    CustomToast.showError(
-                                            requireContext(), "Ошибка сети: " + t.getMessage());
-                                }
+    /**
+     * GET /api/pets без параметров может вернуть только первую страницу (обычно 10 записей).
+     * Загружаем страницы через уже существующий метод getPets(page, size), пока сервер
+     * не вернёт пустую страницу или следующая страница не перестанет добавлять новые ID.
+     */
+    private void loadPetsPage(int page, Map<String, Pet> collectedPets) {
+        if (!isAdded()) return;
+        if (page >= MAX_PET_PAGES) {
+            finishLoadingPets(collectedPets);
+            Log.w("SWIPE_PAGING", "Достигнут защитный предел страниц: " + MAX_PET_PAGES);
+            return;
+        }
+
+        ApiClient.getApi().getPets(page, PETS_PAGE_SIZE)
+                .enqueue(new Callback<List<Pet>>() {
+                    @Override
+                    public void onResponse(Call<List<Pet>> call, Response<List<Pet>> response) {
+                        if (!isAdded()) return;
+                        if (!response.isSuccessful() || response.body() == null) {
+                            Log.e("SWIPE_PAGING", "Ошибка страницы " + page + ": HTTP " + response.code());
+                            finishLoadingPets(collectedPets);
+                            return;
+                        }
+
+                        int before = collectedPets.size();
+                        for (Pet pet : response.body()) {
+                            if (pet == null) continue;
+                            String id = String.valueOf(pet.getId());
+                            if (!"0".equals(id) && !"null".equals(id)) {
+                                collectedPets.put(id, pet);
                             }
-                        });
+                        }
+                        int added = collectedPets.size() - before;
+                        Log.d("SWIPE_PAGING", "Страница " + page + ": получено "
+                                + response.body().size() + ", новых " + added
+                                + ", всего уникальных " + collectedPets.size());
+
+                        // Если страница пуста или API повторило предыдущий набор, дальше идти некуда.
+                        if (response.body().isEmpty() || added == 0) {
+                            finishLoadingPets(collectedPets);
+                        } else {
+                            loadPetsPage(page + 1, collectedPets);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<List<Pet>> call, Throwable t) {
+                        Log.e("SWIPE_PAGING", "Не удалось загрузить страницу " + page, t);
+                        if (isAdded()) finishLoadingPets(collectedPets);
+                    }
+                });
+    }
+
+    private void finishLoadingPets(Map<String, Pet> collectedPets) {
+        if (!isAdded()) return;
+        allPets = new ArrayList<>(collectedPets.values());
+        Log.i("SWIPE_PAGING", "Всего загружено уникальных питомцев: " + allPets.size());
+        if (allPets.isEmpty()) {
+            progressBar.setVisibility(View.GONE);
+            if (getContext() != null) {
+                CustomToast.showError(requireContext(), "Список питомцев пуст");
+            }
+            return;
+        }
+        // Не запускаем загрузку всех 155+ фотографий одновременно:
+        // Glide загрузит фото текущей карточки по мере показа.
+        loadFavoriteIdsThenShow();
     }
 
     private String historyKey(String suffix) {
@@ -314,7 +360,7 @@ public class SwipeFragment extends Fragment {
                         form,
                         "Возраст",
                         new String[] {
-                            "Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                                "Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
                         selectedAge);
         Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
@@ -536,31 +582,31 @@ public class SwipeFragment extends Fragment {
     private String getDogSize(Pet pet) {
         String breed = normalized(pet.getBreed());
         String[] smallBreeds = {
-            "chihuahua",
-            "чихуахуа",
-            "yorkshire",
-            "йорк",
-            "pomeranian",
-            "померан",
-            "spitz",
-            "шпиц",
-            "toy",
-            "той-",
-            "той терьер",
-            "малый пудель",
-            "мальтезе",
-            "maltese",
-            "shih tzu",
-            "ши-тцу",
-            "ши тцу",
-            "pug",
-            "мопс",
-            "dachshund",
-            "такса",
-            "jack russell",
-            "джек рассел",
-            "французский бульдог",
-            "french bulldog"
+                "chihuahua",
+                "чихуахуа",
+                "yorkshire",
+                "йорк",
+                "pomeranian",
+                "померан",
+                "spitz",
+                "шпиц",
+                "toy",
+                "той-",
+                "той терьер",
+                "малый пудель",
+                "мальтезе",
+                "maltese",
+                "shih tzu",
+                "ши-тцу",
+                "ши тцу",
+                "pug",
+                "мопс",
+                "dachshund",
+                "такса",
+                "jack russell",
+                "джек рассел",
+                "французский бульдог",
+                "french bulldog"
         };
         for (String token : smallBreeds) {
             if (breed.contains(token)) return "маленькая";
@@ -587,9 +633,20 @@ public class SwipeFragment extends Fragment {
 
     private void sortBySmartPreferences(List<Pet> pets) {
         if (!smartModeEnabled || pets == null || pets.size() < 2) return;
+
+        // Считываем настройки один раз на питомца, а не десятки раз из компаратора.
+        java.util.Map<Integer, Double> scores = new java.util.HashMap<>();
+        for (Pet pet : pets) {
+            if (pet != null) scores.put(pet.getId(), getSmartScore(pet));
+        }
+
+        // Перемешивание сохраняет разнообразие среди питомцев с одинаковым баллом.
         Collections.shuffle(pets, new Random(System.currentTimeMillis()));
         Collections.sort(
-                pets, (left, right) -> Double.compare(getSmartScore(right), getSmartScore(left)));
+                pets,
+                (left, right) -> Double.compare(
+                        scores.getOrDefault(right.getId(), 0.0),
+                        scores.getOrDefault(left.getId(), 0.0)));
     }
 
     private Spinner addFilterSpinner(
@@ -655,9 +712,9 @@ public class SwipeFragment extends Fragment {
                 && !(sex.contains("маль") || sex.contains("male") || sex.equals("m"))) return false;
         if ("Девочка".equals(selectedSex)
                 && !(sex.contains("дев")
-                        || sex.contains("жен")
-                        || sex.contains("female")
-                        || sex.equals("f"))) return false;
+                || sex.contains("жен")
+                || sex.contains("female")
+                || sex.equals("f"))) return false;
 
         if (!"Любой".equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
 
@@ -726,27 +783,16 @@ public class SwipeFragment extends Fragment {
         displayPet(petList.get(currentIndex));
     }
 
-    private void preloadAllPetImages() {
-        if (petList == null || getContext() == null) return;
-
-        for (Pet p : petList) {
-            String url = p.getPhotoUrl();
-            if (url != null && !url.trim().isEmpty()) {
-                if (url.startsWith("/")) {
-                    url = "https://pawinder-server.onrender.com/" + url;
-                }
-                Glide.with(requireContext())
-                        .load(url)
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .centerCrop()
-                        .preload();
-            }
-        }
-    }
-
     private void displayPet(Pet pet) {
         // Карточку показываем сразу: сетевой перевод не должен блокировать фотографии.
         final int requestToken = ++displayRequestToken;
+        // После свайпа карточка уезжает за экран. Перед показом следующей
+        // обязательно возвращаем View в исходное положение.
+        petCardView.animate().cancel();
+        petCardView.setTranslationX(0f);
+        petCardView.setTranslationY(0f);
+        petCardView.setRotation(0f);
+        petCardView.setAlpha(1f);
         progressBar.setVisibility(View.GONE);
         contentContainer.setVisibility(View.VISIBLE);
         tvPetName.setText(pet.getName() == null ? "" : pet.getName());
@@ -971,7 +1017,8 @@ public class SwipeFragment extends Fragment {
     }
 
     private void swipeCard(boolean isRight) {
-        if (petList == null || petList.isEmpty() || currentIndex >= petList.size()) return;
+        if (isSwiping || petList == null || petList.isEmpty() || currentIndex >= petList.size()) return;
+        isSwiping = true;
 
         if (isRight) {
             markCurrentPetSeen(true);
@@ -986,8 +1033,11 @@ public class SwipeFragment extends Fragment {
                 .animate()
                 .translationX(targetX)
                 .rotation(isRight ? 30f : -30f)
-                .setDuration(250)
-                .withEndAction(this::showNextPet)
+                .setDuration(220)
+                .withEndAction(() -> {
+                    showNextPet();
+                    isSwiping = false;
+                })
                 .start();
     }
 
@@ -1028,17 +1078,9 @@ public class SwipeFragment extends Fragment {
 
     private void showNextPet() {
         if (petList == null || petList.isEmpty()) return;
-        markCurrentPetSeen(false);
 
-        if (smartModeEnabled && currentIndex + 1 < petList.size()) {
-            List<Pet> remaining =
-                    new ArrayList<>(petList.subList(currentIndex + 1, petList.size()));
-            sortBySmartPreferences(remaining);
-            for (int i = 0; i < remaining.size(); i++) {
-                petList.set(currentIndex + 1 + i, remaining.get(i));
-            }
-        }
-
+        // Текущий питомец уже отмечен в swipeCard(). Не пересортировываем
+        // оставшиеся 100+ карточек после каждого свайпа: это давало заметные фризы.
         currentIndex++;
         if (currentIndex >= petList.size()) {
             petList = new ArrayList<>();
