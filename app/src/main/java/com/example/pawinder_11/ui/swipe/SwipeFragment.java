@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,6 +31,9 @@ import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
@@ -74,6 +78,7 @@ public class SwipeFragment extends Fragment {
     private List<Pet> allPets = new ArrayList<>();
     private List<Pet> petList = new ArrayList<>();
     private int currentIndex = 0;
+    private int displayRequestToken = 0;
 
     private View btnSwipeFilters;
     private View btnSmartMode;
@@ -740,21 +745,14 @@ public class SwipeFragment extends Fragment {
     }
 
     private void displayPet(Pet pet) {
-        progressBar.setVisibility(View.VISIBLE);
-        contentContainer.setVisibility(View.INVISIBLE);
-
-        final boolean[] nameDone = {false};
-        final boolean[] descDone = {false};
-
-        Runnable checkReady =
-                () -> {
-                    if (nameDone[0] && descDone[0]) {
-                        progressBar.setVisibility(View.GONE);
-                        contentContainer.setVisibility(View.VISIBLE);
-                        petCardView.setAlpha(0f);
-                        petCardView.animate().alpha(1f).setDuration(150).start();
-                    }
-                };
+        // Карточку показываем сразу: сетевой перевод не должен блокировать фотографии.
+        final int requestToken = ++displayRequestToken;
+        progressBar.setVisibility(View.GONE);
+        contentContainer.setVisibility(View.VISIBLE);
+        tvPetName.setText(pet.getName() == null ? "" : pet.getName());
+        tvPetDescription.setText(pet.getDescription() == null ? "" : pet.getDescription());
+        petCardView.setAlpha(0f);
+        petCardView.animate().alpha(1f).setDuration(150).start();
 
         TranslationManager.translateText(
                 requireContext(),
@@ -762,16 +760,14 @@ public class SwipeFragment extends Fragment {
                 new TranslationManager.TranslationCallback() {
                     @Override
                     public void onSuccess(String translatedText) {
-                        tvPetName.setText(translatedText);
-                        nameDone[0] = true;
-                        checkReady.run();
+                        if (isAdded() && requestToken == displayRequestToken) {
+                            tvPetName.setText(translatedText);
+                        }
                     }
 
                     @Override
                     public void onError(Throwable t) {
-                        tvPetName.setText(pet.getName());
-                        nameDone[0] = true;
-                        checkReady.run();
+                        // Исходное имя уже отображается.
                     }
                 });
 
@@ -781,16 +777,14 @@ public class SwipeFragment extends Fragment {
                 new TranslationManager.TranslationCallback() {
                     @Override
                     public void onSuccess(String translatedText) {
-                        tvPetDescription.setText(translatedText);
-                        descDone[0] = true;
-                        checkReady.run();
+                        if (isAdded() && requestToken == displayRequestToken) {
+                            tvPetDescription.setText(translatedText);
+                        }
                     }
 
                     @Override
                     public void onError(Throwable t) {
-                        tvPetDescription.setText(pet.getDescription());
-                        descDone[0] = true;
-                        checkReady.run();
+                        // Исходное описание уже отображается.
                     }
                 });
 
@@ -799,15 +793,48 @@ public class SwipeFragment extends Fragment {
             if (photoUrl.startsWith("/")) {
                 photoUrl = "https://pawinder-server.onrender.com/" + photoUrl;
             }
-            currentPhotoUrl = photoUrl;
-
-            Glide.with(requireContext())
-                    .load(photoUrl)
+            final String loadedPhotoUrl = photoUrl.trim();
+            currentPhotoUrl = loadedPhotoUrl;
+            // Сразу показываем локальную заглушку, чтобы ImageView не оставался пустым,
+            // пока Glide загружает удалённую фотографию.
+            ivPetPhoto.setImageResource(R.drawable.image_1);
+            Glide.with(ivPetPhoto)
+                    .load(loadedPhotoUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .placeholder(R.drawable.image_1)
+                    .fallback(R.drawable.image_1)
+                    .error(R.drawable.image_1)
                     .centerCrop()
+                    .listener(
+                            new RequestListener<Drawable>() {
+                                @Override
+                                public boolean onLoadFailed(
+                                        GlideException e,
+                                        Object model,
+                                        Target<Drawable> target,
+                                        boolean isFirstResource) {
+                                    Log.e(
+                                            "PET_PHOTO",
+                                            "Не удалось загрузить фото: " + loadedPhotoUrl,
+                                            e);
+                                    return false;
+                                }
+
+                                @Override
+                                public boolean onResourceReady(
+                                        Drawable resource,
+                                        Object model,
+                                        Target<Drawable> target,
+                                        com.bumptech.glide.load.DataSource dataSource,
+                                        boolean isFirstResource) {
+                                    Log.d("PET_PHOTO", "Фото загружено: " + loadedPhotoUrl);
+                                    return false;
+                                }
+                            })
                     .into(ivPetPhoto);
         } else {
             currentPhotoUrl = "";
+            ivPetPhoto.setImageResource(R.drawable.image_1);
         }
 
         petCardView.setTranslationX(0);
