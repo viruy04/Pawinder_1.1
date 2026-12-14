@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -31,11 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.Target;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
@@ -438,6 +433,7 @@ public class SwipeFragment extends Fragment {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setBackgroundResource(R.drawable.bg_dialog_button);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setElevation(0f);
+            narrowPositiveButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         }
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
@@ -447,14 +443,25 @@ public class SwipeFragment extends Fragment {
         }
     }
 
+    /**
+     * Компактная кнопка «Применить/Сохранить»: без системной минимальной ширины и с небольшими
+     * полями.
+     */
+    private void narrowPositiveButton(android.widget.Button button) {
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8));
+    }
+
     private void showFiltersDialog() {
         if (!isAdded()) return;
 
         LinearLayout form = new LinearLayout(requireContext());
         form.setOrientation(LinearLayout.VERTICAL);
         form.setBackgroundColor(Color.parseColor("#F3E8DC"));
-        int horizontal = dpToPx(20);
-        form.setPadding(horizontal, dpToPx(8), horizontal, dpToPx(4));
+        form.setPadding(dpToPx(24), dpToPx(8), dpToPx(24), dpToPx(16));
 
         FilterDropdown typeSpinner =
                 addFilterSpinner(
@@ -470,7 +477,7 @@ public class SwipeFragment extends Fragment {
                         form,
                         "Возраст",
                         new String[] {
-                                FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                            FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
                         selectedAge);
         FilterDropdown breedSpinner =
@@ -487,7 +494,7 @@ public class SwipeFragment extends Fragment {
         scrollView.addView(form);
 
         AlertDialog dialog =
-                new AlertDialog.Builder(requireContext())
+                new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
                         .setTitle(tr("Фильтры питомцев"))
                         .setView(scrollView)
                         .setNegativeButton(tr("Отмена"), null)
@@ -532,11 +539,12 @@ public class SwipeFragment extends Fragment {
         LinearLayout content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
         content.setBackgroundColor(Color.parseColor("#F3E8DC"));
-        content.setPadding(dpToPx(22), dpToPx(8), dpToPx(22), dpToPx(8));
+        content.setPadding(dpToPx(24), dpToPx(8), dpToPx(24), dpToPx(16));
 
         CheckBox enabled = new CheckBox(requireContext());
         enabled.setText(tr("Использовать умный подбор"));
         enabled.setTextSize(16);
+        enabled.setTextColor(Color.parseColor("#2B1D10"));
         enabled.setChecked(smartModeEnabled);
         enabled.setButtonTintList(
                 android.content.res.ColorStateList.valueOf(Color.parseColor("#8A5A2E")));
@@ -547,7 +555,7 @@ public class SwipeFragment extends Fragment {
                 tr(
                         "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима."));
         explanation.setTextSize(14);
-        explanation.setTextColor(Color.DKGRAY);
+        explanation.setTextColor(Color.parseColor("#3B2A1A"));
         LinearLayout.LayoutParams explanationParams =
                 new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -555,11 +563,11 @@ public class SwipeFragment extends Fragment {
         content.addView(explanation, explanationParams);
 
         AlertDialog dialog =
-                new AlertDialog.Builder(requireContext())
+                new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
                         .setTitle(tr("Умный подбор"))
                         .setView(content)
                         .setNegativeButton(tr("Закрыть"), null)
-                        .setNeutralButton(tr("Сбросить прогресс"), null)
+                        .setNeutralButton(tr("Сбросить"), null)
                         .setPositiveButton(tr("Сохранить"), null)
                         .create();
 
@@ -581,7 +589,7 @@ public class SwipeFragment extends Fragment {
                     });
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                     .setOnClickListener(v ->
-                            new AlertDialog.Builder(requireContext())
+                            new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
                                     .setTitle(tr("Сбросить обучение?"))
                                     .setMessage(
                                             tr(
@@ -701,31 +709,31 @@ public class SwipeFragment extends Fragment {
     private String getDogSize(Pet pet) {
         String breed = normalized(pet.getBreed());
         String[] smallBreeds = {
-                "chihuahua",
-                "чихуахуа",
-                "yorkshire",
-                "йорк",
-                "pomeranian",
-                "померан",
-                "spitz",
-                "шпиц",
-                "toy",
-                "той-",
-                "той терьер",
-                "малый пудель",
-                "мальтезе",
-                "maltese",
-                "shih tzu",
-                "ши-тцу",
-                "ши тцу",
-                "pug",
-                "мопс",
-                "dachshund",
-                "такса",
-                "jack russell",
-                "джек рассел",
-                "французский бульдог",
-                "french bulldog"
+            "chihuahua",
+            "чихуахуа",
+            "yorkshire",
+            "йорк",
+            "pomeranian",
+            "померан",
+            "spitz",
+            "шпиц",
+            "toy",
+            "той-",
+            "той терьер",
+            "малый пудель",
+            "мальтезе",
+            "maltese",
+            "shih tzu",
+            "ши-тцу",
+            "ши тцу",
+            "pug",
+            "мопс",
+            "dachshund",
+            "такса",
+            "jack russell",
+            "джек рассел",
+            "французский бульдог",
+            "french bulldog"
         };
         for (String token : smallBreeds) {
             if (breed.contains(token)) return "маленькая";
@@ -952,9 +960,9 @@ public class SwipeFragment extends Fragment {
         }
         if ("Девочка".equals(selectedSex)
                 && !(sex.contains("дев")
-                || sex.contains("жен")
-                || sex.contains("female")
-                || "f".equals(sex))) {
+                        || sex.contains("жен")
+                        || sex.contains("female")
+                        || "f".equals(sex))) {
             return false;
         }
 

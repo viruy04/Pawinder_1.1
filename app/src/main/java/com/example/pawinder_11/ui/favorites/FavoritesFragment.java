@@ -581,7 +581,7 @@ public class FavoritesFragment extends Fragment {
                         });
 
         AlertDialog dialog =
-                new AlertDialog.Builder(requireContext())
+                new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
                         .setTitle(tr("Редактировать профиль"))
                         .setView(dialogView)
                         .setPositiveButton(tr("Сохранить"), null)
@@ -627,6 +627,12 @@ public class FavoritesFragment extends Fragment {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setBackgroundResource(R.drawable.bg_dialog_button);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setElevation(0f);
+            android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            positive.setMinWidth(0);
+            positive.setMinimumWidth(0);
+            positive.setMinHeight(0);
+            positive.setMinimumHeight(0);
+            positive.setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8));
         }
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
@@ -777,7 +783,7 @@ public class FavoritesFragment extends Fragment {
         scroll.addView(grid);
 
         AlertDialog dialog =
-                new AlertDialog.Builder(requireContext())
+                new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
                         .setTitle(tr("Выберите аватар"))
                         .setView(scroll)
                         .create();
