@@ -3,7 +3,9 @@ package com.example.pawinder_11.model;
 import com.google.gson.annotations.SerializedName;
 
 public class Profile {
-    @SerializedName(value = "id_user", alternate = {"id", "userId"})
+    @SerializedName(
+            value = "id_user",
+            alternate = {"id", "userId"})
     private int id_user;
 
     private String nickname;
@@ -11,22 +13,29 @@ public class Profile {
     private String name;
     private String surname;
 
-    @SerializedName(value = "id_country", alternate = {"countryId"})
+    @SerializedName(
+            value = "id_country",
+            alternate = {"countryId"})
     private Integer id_country;
 
     private String country;
 
-    @SerializedName(value = "id_city", alternate = {"cityId"})
+    @SerializedName(
+            value = "id_city",
+            alternate = {"cityId"})
     private Integer id_city;
 
     private String city;
 
-    @SerializedName(value = "id_avatar", alternate = {"idAvatar", "avatarId"})
+    @SerializedName(
+            value = "id_avatar",
+            alternate = {"idAvatar", "avatarId"})
     private Integer id_avatar;
 
-    @SerializedName(value = "avatar", alternate = {"image_name", "imageName"})
+    @SerializedName(
+            value = "avatar",
+            alternate = {"image_name", "imageName"})
     private String avatar; // имя файла аватарки из таблицы avatar
-
 
     public int getId() {
         return id_user;

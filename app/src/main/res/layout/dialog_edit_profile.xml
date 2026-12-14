@@ -10,6 +10,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Имя"
+        android:background="@drawable/bg_input_field"
+        android:padding="14dp"
+        android:textColor="@color/pw_input_text"
+        android:textColorHint="@color/pw_input_hint"
         android:inputType="textPersonName|textCapWords"
         android:maxLength="45" />
 
@@ -18,6 +22,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Фамилия"
+        android:background="@drawable/bg_input_field"
+        android:padding="14dp"
+        android:textColor="@color/pw_input_text"
+        android:textColorHint="@color/pw_input_hint"
+        android:layout_marginTop="10dp"
         android:inputType="textPersonName|textCapWords"
         android:maxLength="45" />
 
@@ -25,11 +34,15 @@
         android:id="@+id/spCountry"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp" />
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_input_field"
+        android:padding="12dp" />
 
     <Spinner
         android:id="@+id/spCity"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" />
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_input_field"
+        android:padding="12dp" />
 </LinearLayout>

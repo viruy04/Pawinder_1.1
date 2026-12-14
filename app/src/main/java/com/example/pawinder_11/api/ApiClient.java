@@ -7,10 +7,10 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
 
-    //мой домашний
-    private static final String BASE_URL = "http://192.168.99.108:8080/";
-    //у кафтана 172
-   // private static final String BASE_URL = "http://172.25.25.137:8080/";
+    // мой домашний
+    // private static final String BASE_URL = "http://192.168.99.108:8080/";
+    // у кафтана 172
+    private static final String BASE_URL = "http://172.25.25.137:8080/";
     //    private static final String BASE_URL = "https://pawinder-server.onrender.com/";
     private static Retrofit retrofit;
 

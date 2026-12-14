@@ -473,6 +473,7 @@ public class FavoritesFragment extends Fragment {
                         .create();
 
         dialog.show();
+        styleDialogButtons(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
@@ -494,6 +495,19 @@ public class FavoritesFragment extends Fragment {
 
                     dialog.dismiss();
                 });
+    }
+
+    private void styleDialogButtons(AlertDialog dialog) {
+        int brown = android.graphics.Color.parseColor("#8A5A2E");
+        if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setTextColor(android.graphics.Color.WHITE);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
+        }
+        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
+        }
     }
 
     private void bindCities(Spinner spinner, List<City> cities, Integer selectedId) {
@@ -591,7 +605,11 @@ public class FavoritesFragment extends Fragment {
                                         && !response.body().isEmpty()) {
                                     showAvatarDialog(response.body());
                                 } else {
-                                    Log.w("AVATAR", "Ошибка запроса аватарок (" + response.code() + "), используем резервный выбор");
+                                    Log.w(
+                                            "AVATAR",
+                                            "Ошибка запроса аватарок ("
+                                                    + response.code()
+                                                    + "), используем резервный выбор");
                                     showLocalAvatarDialog();
                                 }
                             }
@@ -599,7 +617,10 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onFailure(Call<List<Avatar>> call, Throwable t) {
                                 if (!isAdded()) return;
-                                Log.w("AVATAR", "Сбой сети при запросе аватарок, используем резервный выбор", t);
+                                Log.w(
+                                        "AVATAR",
+                                        "Сбой сети при запросе аватарок, используем резервный выбор",
+                                        t);
                                 showLocalAvatarDialog();
                             }
                         });
@@ -638,9 +659,7 @@ public class FavoritesFragment extends Fragment {
         for (Avatar option : options) {
             // аватар по умолчанию в выбор не попадает
             if (option.getImageName() != null
-                    && option.getImageName()
-                            .toLowerCase(Locale.ROOT)
-                            .startsWith("image_def")) {
+                    && option.getImageName().toLowerCase(Locale.ROOT).startsWith("image_def")) {
                 continue;
             }
             ImageView imageView = new ImageView(requireContext());
@@ -683,14 +702,21 @@ public class FavoritesFragment extends Fragment {
                                     profile = response.body();
                                     bindProfile();
                                 } else {
-                                    Log.w("AVATAR", "Сервер вернул " + response.code() + " при сохранении аватара. Аватар сохранён локально.");
+                                    Log.w(
+                                            "AVATAR",
+                                            "Сервер вернул "
+                                                    + response.code()
+                                                    + " при сохранении аватара. Аватар сохранён локально.");
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
                                 if (!isAdded()) return;
-                                Log.w("AVATAR", "Сбой сети при сохранении аватара. Аватар сохранён локально.", t);
+                                Log.w(
+                                        "AVATAR",
+                                        "Сбой сети при сохранении аватара. Аватар сохранён локально.",
+                                        t);
                             }
                         });
     }

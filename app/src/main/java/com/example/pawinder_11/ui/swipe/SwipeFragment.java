@@ -51,11 +51,11 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import retrofit2.Call;
@@ -177,8 +177,8 @@ public class SwipeFragment extends Fragment {
 
     /**
      * GET /api/pets без параметров может вернуть только первую страницу (обычно 10 записей).
-     * Загружаем страницы через уже существующий метод getPets(page, size), пока сервер
-     * не вернёт пустую страницу или следующая страница не перестанет добавлять новые ID.
+     * Загружаем страницы через уже существующий метод getPets(page, size), пока сервер не вернёт
+     * пустую страницу или следующая страница не перестанет добавлять новые ID.
      */
     private void loadPetsPage(int page, Map<String, Pet> collectedPets) {
         if (!isAdded()) return;
@@ -188,44 +188,60 @@ public class SwipeFragment extends Fragment {
             return;
         }
 
-        ApiClient.getApi().getPets(page, PETS_PAGE_SIZE)
-                .enqueue(new Callback<List<Pet>>() {
-                    @Override
-                    public void onResponse(Call<List<Pet>> call, Response<List<Pet>> response) {
-                        if (!isAdded()) return;
-                        if (!response.isSuccessful() || response.body() == null) {
-                            Log.e("SWIPE_PAGING", "Ошибка страницы " + page + ": HTTP " + response.code());
-                            finishLoadingPets(collectedPets);
-                            return;
-                        }
+        ApiClient.getApi()
+                .getPets(page, PETS_PAGE_SIZE)
+                .enqueue(
+                        new Callback<List<Pet>>() {
+                            @Override
+                            public void onResponse(
+                                    Call<List<Pet>> call, Response<List<Pet>> response) {
+                                if (!isAdded()) return;
+                                if (!response.isSuccessful() || response.body() == null) {
+                                    Log.e(
+                                            "SWIPE_PAGING",
+                                            "Ошибка страницы "
+                                                    + page
+                                                    + ": HTTP "
+                                                    + response.code());
+                                    finishLoadingPets(collectedPets);
+                                    return;
+                                }
 
-                        int before = collectedPets.size();
-                        for (Pet pet : response.body()) {
-                            if (pet == null) continue;
-                            String id = String.valueOf(pet.getId());
-                            if (!"0".equals(id) && !"null".equals(id)) {
-                                collectedPets.put(id, pet);
+                                int before = collectedPets.size();
+                                for (Pet pet : response.body()) {
+                                    if (pet == null) continue;
+                                    String id = String.valueOf(pet.getId());
+                                    if (!"0".equals(id) && !"null".equals(id)) {
+                                        collectedPets.put(id, pet);
+                                    }
+                                }
+                                int added = collectedPets.size() - before;
+                                Log.d(
+                                        "SWIPE_PAGING",
+                                        "Страница "
+                                                + page
+                                                + ": получено "
+                                                + response.body().size()
+                                                + ", новых "
+                                                + added
+                                                + ", всего уникальных "
+                                                + collectedPets.size());
+
+                                // Если страница пуста или API повторило предыдущий набор, дальше
+                                // идти некуда.
+                                if (response.body().isEmpty() || added == 0) {
+                                    finishLoadingPets(collectedPets);
+                                } else {
+                                    loadPetsPage(page + 1, collectedPets);
+                                }
                             }
-                        }
-                        int added = collectedPets.size() - before;
-                        Log.d("SWIPE_PAGING", "Страница " + page + ": получено "
-                                + response.body().size() + ", новых " + added
-                                + ", всего уникальных " + collectedPets.size());
 
-                        // Если страница пуста или API повторило предыдущий набор, дальше идти некуда.
-                        if (response.body().isEmpty() || added == 0) {
-                            finishLoadingPets(collectedPets);
-                        } else {
-                            loadPetsPage(page + 1, collectedPets);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(Call<List<Pet>> call, Throwable t) {
-                        Log.e("SWIPE_PAGING", "Не удалось загрузить страницу " + page, t);
-                        if (isAdded()) finishLoadingPets(collectedPets);
-                    }
-                });
+                            @Override
+                            public void onFailure(Call<List<Pet>> call, Throwable t) {
+                                Log.e("SWIPE_PAGING", "Не удалось загрузить страницу " + page, t);
+                                if (isAdded()) finishLoadingPets(collectedPets);
+                            }
+                        });
     }
 
     private void finishLoadingPets(Map<String, Pet> collectedPets) {
@@ -340,6 +356,22 @@ public class SwipeFragment extends Fragment {
                 .apply();
     }
 
+    private void styleDialogButtons(AlertDialog dialog) {
+        int brown = Color.parseColor("#8A5A2E");
+        int sage = Color.parseColor("#7FA089");
+        if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
+        }
+        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
+        }
+        if (dialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(sage);
+        }
+    }
+
     private void showFiltersDialog() {
         if (!isAdded()) return;
 
@@ -362,7 +394,7 @@ public class SwipeFragment extends Fragment {
                         form,
                         "Возраст",
                         new String[] {
-                                "Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                            "Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
                         selectedAge);
         Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
@@ -387,6 +419,7 @@ public class SwipeFragment extends Fragment {
                         .create();
 
         dialog.setOnShowListener(ignored -> {
+            styleDialogButtons(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
                         selectedType = typeSpinner.getSelectedItem().toString();
@@ -447,6 +480,7 @@ public class SwipeFragment extends Fragment {
                         .create();
 
         dialog.setOnShowListener(ignored -> {
+            styleDialogButtons(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
                         smartModeEnabled = enabled.isChecked();
@@ -584,31 +618,31 @@ public class SwipeFragment extends Fragment {
     private String getDogSize(Pet pet) {
         String breed = normalized(pet.getBreed());
         String[] smallBreeds = {
-                "chihuahua",
-                "чихуахуа",
-                "yorkshire",
-                "йорк",
-                "pomeranian",
-                "померан",
-                "spitz",
-                "шпиц",
-                "toy",
-                "той-",
-                "той терьер",
-                "малый пудель",
-                "мальтезе",
-                "maltese",
-                "shih tzu",
-                "ши-тцу",
-                "ши тцу",
-                "pug",
-                "мопс",
-                "dachshund",
-                "такса",
-                "jack russell",
-                "джек рассел",
-                "французский бульдог",
-                "french bulldog"
+            "chihuahua",
+            "чихуахуа",
+            "yorkshire",
+            "йорк",
+            "pomeranian",
+            "померан",
+            "spitz",
+            "шпиц",
+            "toy",
+            "той-",
+            "той терьер",
+            "малый пудель",
+            "мальтезе",
+            "maltese",
+            "shih tzu",
+            "ши-тцу",
+            "ши тцу",
+            "pug",
+            "мопс",
+            "dachshund",
+            "такса",
+            "jack russell",
+            "джек рассел",
+            "французский бульдог",
+            "french bulldog"
         };
         for (String token : smallBreeds) {
             if (breed.contains(token)) return "маленькая";
@@ -646,9 +680,10 @@ public class SwipeFragment extends Fragment {
         Collections.shuffle(pets, new Random(System.currentTimeMillis()));
         Collections.sort(
                 pets,
-                (left, right) -> Double.compare(
-                        scores.getOrDefault(right.getId(), 0.0),
-                        scores.getOrDefault(left.getId(), 0.0)));
+                (left, right) ->
+                        Double.compare(
+                                scores.getOrDefault(right.getId(), 0.0),
+                                scores.getOrDefault(left.getId(), 0.0)));
     }
 
     private Spinner addFilterSpinner(
@@ -714,9 +749,9 @@ public class SwipeFragment extends Fragment {
                 && !(sex.contains("маль") || sex.contains("male") || sex.equals("m"))) return false;
         if ("Девочка".equals(selectedSex)
                 && !(sex.contains("дев")
-                || sex.contains("жен")
-                || sex.contains("female")
-                || sex.equals("f"))) return false;
+                        || sex.contains("жен")
+                        || sex.contains("female")
+                        || sex.equals("f"))) return false;
 
         if (!"Любой".equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
 
@@ -954,8 +989,10 @@ public class SwipeFragment extends Fragment {
         view.getLocationOnScreen(location);
         int x = location[0];
         int y = location[1];
-        return event.getRawX() >= x && event.getRawX() <= (x + view.getWidth()) &&
-               event.getRawY() >= y && event.getRawY() <= (y + view.getHeight());
+        return event.getRawX() >= x
+                && event.getRawX() <= (x + view.getWidth())
+                && event.getRawY() >= y
+                && event.getRawY() <= (y + view.getHeight());
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -1033,7 +1070,8 @@ public class SwipeFragment extends Fragment {
     }
 
     private void swipeCard(boolean isRight) {
-        if (isSwiping || petList == null || petList.isEmpty() || currentIndex >= petList.size()) return;
+        if (isSwiping || petList == null || petList.isEmpty() || currentIndex >= petList.size())
+            return;
         isSwiping = true;
 
         if (isRight) {
