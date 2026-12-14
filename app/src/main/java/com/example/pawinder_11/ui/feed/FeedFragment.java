@@ -12,6 +12,7 @@ import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.CustomToast;
+import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.List;
 import retrofit2.Call;
@@ -40,6 +41,7 @@ public class FeedFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        UiText.apply(requireContext(), view);
         viewPagerFeed = view.findViewById(R.id.viewPagerFeed);
         progressBarFeed = view.findViewById(R.id.progressBarFeed);
 

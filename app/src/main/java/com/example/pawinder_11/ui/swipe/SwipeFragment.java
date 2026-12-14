@@ -42,6 +42,7 @@ import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
+import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.button.MaterialButton;
 import java.time.LocalDate;
 import java.time.Period;
@@ -128,6 +129,8 @@ public class SwipeFragment extends Fragment {
 
     // Обновление языка для текущей карточки без сброса позиции
     public void refreshLanguage() {
+        if (getView() != null) UiText.apply(requireContext(), getView());
+        updateSmartButton();
         if (petList != null && !petList.isEmpty() && currentIndex < petList.size()) {
             displayPet(petList.get(currentIndex));
         }
@@ -152,6 +155,7 @@ public class SwipeFragment extends Fragment {
         smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
         smartModeEnabled = smartPrefs.getBoolean(userKey(SMART_ENABLED_KEY), false);
         restoreSwipeFilters();
+        UiText.apply(requireContext(), view);
         updateSmartButton();
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
         btnSmartMode.setOnClickListener(v -> showSmartModeDialog());
@@ -396,11 +400,16 @@ public class SwipeFragment extends Fragment {
                 addFilterSpinner(
                         form,
                         "Вид животного",
-                        new String[] {FILTER_ANY, "Кошки", "Собаки"},
-                        selectedType);
+                        new String[] {FILTER_ANY, FILTER_CATS, FILTER_DOGS},
+                        selectedType,
+                        false);
         Spinner sexSpinner =
                 addFilterSpinner(
-                        form, "Пол", new String[] {FILTER_ANY, "Мальчик", "Девочка"}, selectedSex);
+                        form,
+                        "Пол",
+                        new String[] {FILTER_ANY, "Мальчик", "Девочка"},
+                        selectedSex,
+                        false);
         Spinner ageSpinner =
                 addFilterSpinner(
                         form,
@@ -408,14 +417,17 @@ public class SwipeFragment extends Fragment {
                         new String[] {
                             FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
-                        selectedAge);
-        Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
+                        selectedAge,
+                        false);
+        Spinner breedSpinner =
+                addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed, true);
         Spinner activitySpinner =
                 addFilterSpinner(
                         form,
                         "Активность",
                         new String[] {FILTER_ANY_FEMININE, "Низкая", "Умеренная", "Высокая"},
-                        selectedActivity);
+                        selectedActivity,
+                        false);
 
         ScrollView scrollView = new ScrollView(requireContext());
         scrollView.setFillViewport(true);
@@ -423,11 +435,11 @@ public class SwipeFragment extends Fragment {
 
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Фильтры питомцев")
+                        .setTitle(tr("Фильтры питомцев"))
                         .setView(scrollView)
-                        .setNegativeButton("Отмена", null)
-                        .setNeutralButton("Сбросить", null)
-                        .setPositiveButton("Применить", null)
+                        .setNegativeButton(tr("Отмена"), null)
+                        .setNeutralButton(tr("Сбросить"), null)
+                        .setPositiveButton(tr("Применить"), null)
                         .create();
 
         dialog.setOnShowListener(ignored -> {
@@ -466,14 +478,15 @@ public class SwipeFragment extends Fragment {
         content.setPadding(dpToPx(22), dpToPx(8), dpToPx(22), dpToPx(8));
 
         CheckBox enabled = new CheckBox(requireContext());
-        enabled.setText("Использовать умный подбор");
+        enabled.setText(tr("Использовать умный подбор"));
         enabled.setTextSize(16);
         enabled.setChecked(smartModeEnabled);
         content.addView(enabled);
 
         TextView explanation = new TextView(requireContext());
         explanation.setText(
-                "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима.");
+                tr(
+                        "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима."));
         explanation.setTextSize(14);
         explanation.setTextColor(Color.DKGRAY);
         LinearLayout.LayoutParams explanationParams =
@@ -484,11 +497,11 @@ public class SwipeFragment extends Fragment {
 
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Умный подбор")
+                        .setTitle(tr("Умный подбор"))
                         .setView(content)
-                        .setNegativeButton("Закрыть", null)
-                        .setNeutralButton("Сбросить прогресс", null)
-                        .setPositiveButton("Сохранить", null)
+                        .setNegativeButton(tr("Закрыть"), null)
+                        .setNeutralButton(tr("Сбросить прогресс"), null)
+                        .setPositiveButton(tr("Сохранить"), null)
                         .create();
 
         dialog.setOnShowListener(ignored -> {
@@ -507,19 +520,21 @@ public class SwipeFragment extends Fragment {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                     .setOnClickListener(v ->
                             new AlertDialog.Builder(requireContext())
-                                    .setTitle("Сбросить обучение?")
+                                    .setTitle(tr("Сбросить обучение?"))
                                     .setMessage(
-                                            "История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений.")
-                                    .setNegativeButton("Отмена", null)
+                                            tr(
+                                                    "История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений."))
+                                    .setNegativeButton(tr("Отмена"), null)
                                     .setPositiveButton(
-                                            "Сбросить",
+                                            tr("Сбросить"),
                                             (d, which) -> {
                                                 resetSmartProgress();
                                                 applySwipeFilters();
                                                 if (isAdded())
                                                     Toast.makeText(
                                                                     requireContext(),
-                                                                    "Прогресс умного подбора сброшен",
+                                                                    tr(
+                                                                            "Прогресс умного подбора сброшен"),
                                                                     Toast.LENGTH_SHORT)
                                                             .show();
                                             })
@@ -532,8 +547,12 @@ public class SwipeFragment extends Fragment {
         if (btnSmartMode == null) return;
         if (btnSmartMode instanceof MaterialButton) {
             ((MaterialButton) btnSmartMode)
-                    .setText(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл.");
+                    .setText(tr(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл."));
         }
+    }
+
+    private String tr(String ru) {
+        return UiText.t(getContext(), ru);
     }
 
     private String userKey(String suffix) {
@@ -688,10 +707,71 @@ public class SwipeFragment extends Fragment {
                                 scores.getOrDefault(left.getId(), 0.0)));
     }
 
+    /**
+     * Адаптер фильтра: хранит исходные (русские) значения, а на экране показывает подпись на
+     * выбранном языке. Для названий пород с сервера перевод подгружается асинхронно.
+     */
+    private class FilterAdapter extends ArrayAdapter<String> {
+        private final Map<String, String> labels = new HashMap<>();
+
+        FilterAdapter(String[] options, boolean translateRemote) {
+            super(requireContext(), android.R.layout.simple_spinner_item, options);
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            for (String option : options) {
+                labels.put(option, tr(option));
+            }
+            if (translateRemote) {
+                for (String option : options) {
+                    if (labels.get(option).equals(option)) {
+                        TranslationManager.translateText(
+                                requireContext(),
+                                option,
+                                new TranslationManager.TranslationCallback() {
+                                    @Override
+                                    public void onSuccess(String translatedText) {
+                                        if (!isAdded() || translatedText == null) return;
+                                        labels.put(option, translatedText);
+                                        notifyDataSetChanged();
+                                    }
+
+                                    @Override
+                                    public void onError(Throwable t) {}
+                                });
+                    }
+                }
+            }
+        }
+
+        private View bindLabel(int position, View view) {
+            if (view instanceof TextView) {
+                String key = getItem(position);
+                String label = key == null ? "" : labels.get(key);
+                ((TextView) view).setText(label == null ? key : label);
+            }
+            return view;
+        }
+
+        @NonNull
+        @Override
+        public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+            return bindLabel(position, super.getView(position, convertView, parent));
+        }
+
+        @Override
+        public View getDropDownView(
+                int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+            return bindLabel(position, super.getDropDownView(position, convertView, parent));
+        }
+    }
+
     private Spinner addFilterSpinner(
-            LinearLayout parent, String label, String[] options, String selected) {
+            LinearLayout parent,
+            String label,
+            String[] options,
+            String selected,
+            boolean translateRemote) {
         TextView title = new TextView(requireContext());
-        title.setText(label);
+        title.setText(tr(label));
         title.setTextSize(14);
         title.setTextColor(Color.BLACK);
         LinearLayout.LayoutParams titleParams =
@@ -701,10 +781,7 @@ public class SwipeFragment extends Fragment {
         parent.addView(title, titleParams);
 
         Spinner spinner = new Spinner(requireContext());
-        ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, options);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
+        spinner.setAdapter(new FilterAdapter(options, translateRemote));
         int selectedIndex = 0;
         for (int i = 0; i < options.length; i++) {
             if (options[i].equals(selected)) {
@@ -813,7 +890,7 @@ public class SwipeFragment extends Fragment {
             petCardView.setVisibility(View.GONE);
             View buttons = contentContainer.findViewById(R.id.buttonsLayout);
             if (buttons != null) buttons.setVisibility(View.GONE);
-            tvSwipeEmpty.setText("Питомцы закончились или не подходят под фильтры.");
+            tvSwipeEmpty.setText(tr("Питомцы закончились или не подходят под фильтры."));
             tvSwipeEmpty.setVisibility(View.VISIBLE);
             if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.VISIBLE);
             return;

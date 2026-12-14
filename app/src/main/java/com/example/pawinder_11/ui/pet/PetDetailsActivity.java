@@ -19,6 +19,7 @@ import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.TranslationManager;
+import com.example.pawinder_11.utils.UiText;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
@@ -58,6 +59,7 @@ public class PetDetailsActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_pet_details);
+        UiText.apply(this, findViewById(android.R.id.content));
 
         photo = findViewById(R.id.ivPetDetailsPhoto);
         progress = findViewById(R.id.progressPetDetails);
@@ -77,7 +79,7 @@ public class PetDetailsActivity extends AppCompatActivity {
 
         int petId = getIntent().getIntExtra(EXTRA_PET_ID, -1);
         if (petId <= 0) {
-            showError("Не удалось определить питомца.");
+            showError(tr("Не удалось определить питомца."));
             return;
         }
         loadPet(petId);
@@ -98,7 +100,8 @@ public class PetDetailsActivity extends AppCompatActivity {
                                     renderPet(response.body());
                                 } else {
                                     showError(
-                                            "Не удалось загрузить карточку. Код: "
+                                            tr("Не удалось загрузить карточку. Код")
+                                                    + ": "
                                                     + response.code());
                                 }
                             }
@@ -106,34 +109,40 @@ public class PetDetailsActivity extends AppCompatActivity {
                             @Override
                             public void onFailure(Call<Pet> call, Throwable t) {
                                 progress.setVisibility(View.GONE);
-                                showError("Нет связи с сервером. Проверь подключение к интернету.");
+                                showError(
+                                        tr(
+                                                "Нет связи с сервером. Проверь подключение к интернету."));
                             }
                         });
     }
 
+    private String tr(String ru) {
+        return UiText.t(this, ru);
+    }
+
     private void renderPet(Pet pet) {
-        String petName = valueOr(pet.getName(), "Без имени");
-        name.setText(petName);
+        translateInto(name, valueOr(pet.getName(), tr("Без имени")));
 
-        String breed = valueOr(pet.getBreed(), "Порода не указана");
-        String typeName =
-                pet.getType() == null ? "Питомец" : valueOr(pet.getType().getTypeName(), "Питомец");
-        subtitle.setText(breed);
-        type.setText(typeName);
+        translateInto(subtitle, valueOr(pet.getBreed(), tr("Порода не указана")));
+        translateInto(
+                type,
+                pet.getType() == null
+                        ? tr("Питомец")
+                        : valueOr(pet.getType().getTypeName(), tr("Питомец")));
 
-        String sexName =
+        translateInto(
+                sex,
                 pet.getSex() == null
-                        ? "Не указан"
-                        : valueOr(pet.getSex().getSexName(), "Не указан");
-        sex.setText(sexName);
+                        ? tr("Не указан")
+                        : valueOr(pet.getSex().getSexName(), tr("Не указан")));
 
-        String birthdayValue = valueOr(pet.getBirthday(), "Не указана");
-        birthday.setText(formatBirthday(birthdayValue));
+        birthday.setText(formatBirthday(pet.getBirthday()));
         age.setText(formatAge(pet.getBirthday()));
-        activity.setText(valueOr(pet.getActivityLevel(), "Не указана"));
-        translateInto(description, valueOr(pet.getDescription(), "Описание пока не добавлено."));
-        translateInto(habits, valueOr(pet.getHabits(), "Привычки пока не указаны."));
-        translateInto(temperament, valueOr(pet.getTemperament(), "Не указан"));
+        translateInto(activity, valueOr(pet.getActivityLevel(), tr("Не указана")));
+        translateInto(
+                description, valueOr(pet.getDescription(), tr("Описание пока не добавлено.")));
+        translateInto(habits, valueOr(pet.getHabits(), tr("Привычки пока не указаны.")));
+        translateInto(temperament, valueOr(pet.getTemperament(), tr("Не указан")));
 
         String photoUrl = pet.getPhotoUrl();
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
@@ -239,7 +248,7 @@ public class PetDetailsActivity extends AppCompatActivity {
     }
 
     private String formatBirthday(String birthdayValue) {
-        if (birthdayValue == null || birthdayValue.trim().isEmpty()) return "Не указана";
+        if (birthdayValue == null || birthdayValue.trim().isEmpty()) return tr("Не указана");
         try {
             LocalDate date = LocalDate.parse(birthdayValue.trim());
             DateTimeFormatter formatter =
@@ -252,18 +261,26 @@ public class PetDetailsActivity extends AppCompatActivity {
 
     private String formatAge(String birthdayValue) {
         if (birthdayValue == null || birthdayValue.trim().isEmpty()) {
-            return "Возраст не указан";
+            return tr("Возраст не указан");
         }
         try {
             LocalDate birthDate = LocalDate.parse(birthdayValue.trim());
             LocalDate today = LocalDate.now();
             if (birthDate.isAfter(today)) {
-                return "Дата рождения указана некорректно";
+                return tr("Дата рождения указана некорректно");
             }
 
             Period agePeriod = Period.between(birthDate, today);
             int years = agePeriod.getYears();
             int months = agePeriod.getMonths();
+
+            if (UiText.isEnglish(this)) {
+                if (years == 0 && months == 0) return tr("Меньше месяца");
+                if (years == 0) return months + (months == 1 ? " month" : " months");
+                String y = years + (years == 1 ? " year" : " years");
+                if (months == 0) return y;
+                return y + " " + months + (months == 1 ? " month" : " months");
+            }
 
             if (years == 0 && months == 0) return "Меньше месяца";
             if (years == 0) {
@@ -278,7 +295,7 @@ public class PetDetailsActivity extends AppCompatActivity {
                     + " "
                     + plural(months, "месяц", "месяца", "месяцев");
         } catch (DateTimeParseException ex) {
-            return "Возраст не удалось определить";
+            return tr("Возраст не удалось определить");
         }
     }
 

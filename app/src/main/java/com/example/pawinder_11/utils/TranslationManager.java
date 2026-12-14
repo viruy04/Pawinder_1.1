@@ -5,6 +5,8 @@ import android.util.Log;
 import com.example.pawinder_11.api.MyMemoryClient;
 import com.example.pawinder_11.model.MyMemoryResponse;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -14,6 +16,9 @@ public class TranslationManager {
 
     private static final String APP_EMAIL = "pawinder.app@gmail.com";
     private static final String TAG = "TranslationManager";
+
+    // Кэш переводов: «язык|фрагмент» → перевод. Не дёргаем сеть повторно при каждом показе.
+    private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
 
     public interface TranslationCallback {
         void onSuccess(String translatedText);
@@ -34,6 +39,13 @@ public class TranslationManager {
             return;
         }
 
+        // Известные значения (вид, пол, активность и т.п.) переводим без обращения к сети
+        String known = UiText.lookup(context, text);
+        if (known != null) {
+            callback.onSuccess(known);
+            return;
+        }
+
         String targetLanguage =
                 "en".equalsIgnoreCase(LanguageManager.getLanguage(context)) ? "en" : "ru";
         String[] parts = text.split("(?<=[.!?;:])\\s+", -1);
@@ -47,6 +59,15 @@ public class TranslationManager {
             String sourceLanguage = detectSourceLanguage(part);
 
             if (sourceLanguage == null || sourceLanguage.equals(targetLanguage)) {
+                if (remaining.decrementAndGet() == 0) {
+                    callback.onSuccess(joinParts(translatedParts));
+                }
+                continue;
+            }
+
+            String cached = CACHE.get(targetLanguage + "|" + part);
+            if (cached != null) {
+                translatedParts[index] = cached;
                 if (remaining.decrementAndGet() == 0) {
                     callback.onSuccess(joinParts(translatedParts));
                 }
@@ -74,6 +95,7 @@ public class TranslationManager {
                                                 && !value.toLowerCase(Locale.ROOT)
                                                         .contains("mymemory warning")) {
                                             translatedParts[index] = value.trim();
+                                            CACHE.put(targetLanguage + "|" + part, value.trim());
                                         }
                                     } else {
                                         Log.e(

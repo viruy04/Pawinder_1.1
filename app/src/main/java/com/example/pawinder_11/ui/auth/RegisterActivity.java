@@ -12,6 +12,7 @@ import com.example.pawinder_11.model.User;
 import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
+import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.button.MaterialButton;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -34,6 +35,7 @@ public class RegisterActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.register);
+        UiText.apply(this, findViewById(android.R.id.content));
 
         etLogin = findViewById(R.id.etLogin);
         etEmail = findViewById(R.id.etEmail);
@@ -53,23 +55,23 @@ public class RegisterActivity extends AppCompatActivity {
         String repeat = etPasswordRepeat.getText().toString();
 
         if (nickname.isEmpty()) {
-            etLogin.setError("Введите логин");
+            etLogin.setError(UiText.t(this, "Введите логин"));
             return;
         }
         if (nickname.length() > MAX_FIELD_LENGTH) {
-            etLogin.setError("Не больше " + MAX_FIELD_LENGTH + " символов");
+            etLogin.setError(UiText.t(this, "Не больше " + MAX_FIELD_LENGTH + " символов"));
             return;
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || email.length() > MAX_FIELD_LENGTH) {
-            etEmail.setError("Введите корректную почту");
+            etEmail.setError(UiText.t(this, "Введите корректную почту"));
             return;
         }
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            etPassword.setError("Минимум " + MIN_PASSWORD_LENGTH + " символов");
+            etPassword.setError(UiText.t(this, "Минимум " + MIN_PASSWORD_LENGTH + " символов"));
             return;
         }
         if (!password.equals(repeat)) {
-            etPasswordRepeat.setError("Пароли не совпадают");
+            etPasswordRepeat.setError(UiText.t(this, "Пароли не совпадают"));
             return;
         }
 
