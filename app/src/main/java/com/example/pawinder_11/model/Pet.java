@@ -45,6 +45,9 @@ public class Pet {
     @SerializedName("sex")
     private Sex sex;
 
+    @SerializedName("shelter")
+    private Shelter shelter;
+
     @SerializedName("type")
     private PetType type;
 
@@ -92,8 +95,44 @@ public class Pet {
         return sex;
     }
 
+    public Shelter getShelter() {
+        return shelter;
+    }
+
     public PetType getType() {
         return type;
+    }
+
+    public static class Shelter {
+        @SerializedName("name")
+        private String name;
+
+        @SerializedName("address")
+        private String address;
+
+        @SerializedName("city")
+        private City city;
+
+        public String getName() {
+            return name;
+        }
+
+        public String getAddress() {
+            return address;
+        }
+
+        public City getCity() {
+            return city;
+        }
+    }
+
+    public static class City {
+        @SerializedName("name")
+        private String name;
+
+        public String getName() {
+            return name;
+        }
     }
 
     public static class Sex {

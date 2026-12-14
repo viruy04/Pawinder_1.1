@@ -123,7 +123,15 @@ public class PetDetailsActivity extends AppCompatActivity {
     private void renderPet(Pet pet) {
         translateInto(name, valueOr(pet.getName(), tr("Без имени")));
 
-        translateInto(subtitle, valueOr(pet.getBreed(), tr("Порода не указана")));
+        String subtitleText = valueOr(pet.getBreed(), tr("Порода не указана"));
+        Pet.Shelter shelter = pet.getShelter();
+        if (shelter != null && shelter.getCity() != null) {
+            String cityName = shelter.getCity().getName();
+            if (cityName != null && !cityName.isBlank()) {
+                subtitleText += " · " + cityName;
+            }
+        }
+        translateInto(subtitle, subtitleText);
         translateInto(
                 type,
                 pet.getType() == null
@@ -139,8 +147,10 @@ public class PetDetailsActivity extends AppCompatActivity {
         birthday.setText(formatBirthday(pet.getBirthday()));
         age.setText(formatAge(pet.getBirthday()));
         translateInto(activity, valueOr(pet.getActivityLevel(), tr("Не указана")));
+
         translateInto(
                 description, valueOr(pet.getDescription(), tr("Описание пока не добавлено.")));
+
         translateInto(habits, valueOr(pet.getHabits(), tr("Привычки пока не указаны.")));
         translateInto(temperament, valueOr(pet.getTemperament(), tr("Не указан")));
 
