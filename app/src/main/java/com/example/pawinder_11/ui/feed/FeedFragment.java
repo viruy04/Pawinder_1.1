@@ -1,35 +1,50 @@
+
 package com.example.pawinder_11.ui.feed;
 
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
+
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
-import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.CustomToast;
+
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class FeedFragment extends Fragment {
 
+    private static final int PAGE_SIZE = 15;
+    private static final int PREFETCH_THRESHOLD = 5;
+
     private ViewPager2 viewPagerFeed;
     private View progressBarFeed;
     private FeedAdapter feedAdapter;
+
     private final List<Pet> petList = new ArrayList<>();
+    private final Set<Integer> loadedPetIds = new HashSet<>();
+
+    private int currentPage = 0;
+    private boolean isLoading = false;
+    private boolean hasMore = true;
 
     public FeedFragment() {
         super(R.layout.fragment_feed);
     }
 
-    // Обновление языка для текущей ленты без сброса скролла
+    // Обновление языка без сброса скролла
     public void refreshLanguage() {
         if (feedAdapter != null) {
             feedAdapter.notifyDataSetChanged();
@@ -37,87 +52,168 @@ public class FeedFragment extends Fragment {
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(
+            @NonNull View view,
+            @Nullable Bundle savedInstanceState) {
+
         super.onViewCreated(view, savedInstanceState);
 
         viewPagerFeed = view.findViewById(R.id.viewPagerFeed);
         progressBarFeed = view.findViewById(R.id.progressBarFeed);
 
-        // Вертикальные свайпы (как в Reels / TikTok)
-        viewPagerFeed.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
+        viewPagerFeed.setOrientation(
+                ViewPager2.ORIENTATION_VERTICAL
+        );
 
         feedAdapter = new FeedAdapter(requireContext(), petList);
         viewPagerFeed.setAdapter(feedAdapter);
 
-        loadPets();
+        // Следим за приближением к концу ленты
+        viewPagerFeed.registerOnPageChangeCallback(
+                new ViewPager2.OnPageChangeCallback() {
+
+                    @Override
+                    public void onPageSelected(int position) {
+                        super.onPageSelected(position);
+
+                        if (position >= petList.size() - PREFETCH_THRESHOLD) {
+                            loadNextPage();
+                        }
+                    }
+                }
+        );
+
+        loadNextPage();
     }
 
-    private void loadPets() {
-        progressBarFeed.setVisibility(View.VISIBLE);
+    private void loadNextPage() {
 
-        // 1. Проверка внедренных отказов (Fault Injection)
-        int faultScenario = FeedFaultInjector.getScenario(requireActivity());
-
-        if (faultScenario == FeedFaultInjector.HTTP_500) {
-            handleLoadError("Не удалось загрузить ленту (HTTP 500)");
+        if (isLoading || !hasMore || !isAdded()) {
             return;
         }
 
-        if (faultScenario == FeedFaultInjector.NETWORK_ERROR) {
-            handleLoadError("Ошибка сети: тестовый сетевой сбой");
-            return;
+        isLoading = true;
+
+        // Показываем общий индикатор только при первой загрузке
+        if (petList.isEmpty()) {
+            progressBarFeed.setVisibility(View.VISIBLE);
         }
 
-        // 2. Реальный запрос к API
+        // Fault Injection — только для первой загрузки
+        if (currentPage == 0) {
+
+            int faultScenario =
+                    FeedFaultInjector.getScenario(requireActivity());
+
+            if (faultScenario == FeedFaultInjector.HTTP_500) {
+                isLoading = false;
+                handleLoadError(
+                        "Не удалось загрузить ленту (HTTP 500)"
+                );
+                return;
+            }
+
+            if (faultScenario == FeedFaultInjector.NETWORK_ERROR) {
+                isLoading = false;
+                handleLoadError(
+                        "Ошибка сети: тестовый сетевой сбой"
+                );
+                return;
+            }
+        }
+
         ApiClient.getApi()
-                .getAllPets()
-                .enqueue(
-                        new Callback<List<Pet>>() {
-                            @Override
-                            public void onResponse(
-                                    @NonNull Call<List<Pet>> call,
-                                    @NonNull Response<List<Pet>> response) {
-                                if (!isAdded()) return;
+                .getPets(currentPage, PAGE_SIZE)
+                .enqueue(new Callback<List<Pet>>() {
 
-                                progressBarFeed.setVisibility(View.GONE);
+                    @Override
+                    public void onResponse(
+                            @NonNull Call<List<Pet>> call,
+                            @NonNull Response<List<Pet>> response) {
 
-                                // 3. Использование единого безопасного метода обновления
-                                // Мы НЕ делаем petList.clear() и petList.addAll() здесь вручную!
-                                // Всё это делает replaceItemsSafely внутри FeedLogic
+                        if (!isAdded()) return;
 
-                                if (response.isSuccessful() && response.body() != null) {
-                                    boolean updated =
-                                            FeedLogic.replaceItemsSafely(petList, response.body());
+                        isLoading = false;
+                        progressBarFeed.setVisibility(View.GONE);
 
-                                    if (updated) {
-                                        feedAdapter.notifyDataSetChanged();
-                                    } else {
-                                        CustomToast.showError(
-                                                requireContext(),
-                                                "Не удалось обработать данные ленты");
-                                    }
-                                } else {
-                                    CustomToast.showError(
-                                            requireContext(), "Ошибка сервера: " + response.code());
+                        if (response.isSuccessful()
+                                && response.body() != null) {
+
+                            List<Pet> newPets = response.body();
+
+                            // Пустой ответ означает конец списка
+                            if (newPets.isEmpty()) {
+                                hasMore = false;
+                                return;
+                            }
+
+                            int startPosition = petList.size();
+
+                            // Добавляем только ещё не загруженных животных
+                            for (Pet pet : newPets) {
+                                if (loadedPetIds.add(pet.getId())) {
+                                    petList.add(pet);
                                 }
                             }
 
-                            @Override
-                            public void onFailure(
-                                    @NonNull Call<List<Pet>> call, @NonNull Throwable t) {
-                                if (!isAdded()) return;
+                            int addedCount =
+                                    petList.size() - startPosition;
 
-                                Log.e("FeedFragment", "Network error", t);
-                                // При сетевой ошибке мы НЕ трогаем petList, старые карточки
-                                // остаются
-                                handleLoadError("Ошибка сети: " + t.getMessage());
+                            if (addedCount > 0) {
+                                feedAdapter.notifyItemRangeInserted(
+                                        startPosition,
+                                        addedCount
+                                );
                             }
-                        });
+
+                            currentPage++;
+
+                            // Если животных мало, продолжаем загрузку,
+                            // чтобы пользователь не упёрся в короткий список
+                            if (petList.size() <= PREFETCH_THRESHOLD
+                                    && hasMore) {
+                                loadNextPage();
+                            }
+
+                        } else {
+                            CustomToast.showError(
+                                    requireContext(),
+                                    "Ошибка сервера: " + response.code()
+                            );
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(
+                            @NonNull Call<List<Pet>> call,
+                            @NonNull Throwable t) {
+
+                        if (!isAdded()) return;
+
+                        isLoading = false;
+
+                        Log.e(
+                                "FeedFragment",
+                                "Network error",
+                                t
+                        );
+
+                        handleLoadError(
+                                "Ошибка сети: " + t.getMessage()
+                        );
+                    }
+                });
     }
 
     private void handleLoadError(String message) {
+
         if (!isAdded()) return;
+
         progressBarFeed.setVisibility(View.GONE);
-        CustomToast.showError(requireContext(), message);
+
+        CustomToast.showError(
+                requireContext(),
+                message
+        );
     }
 }
