@@ -558,11 +558,17 @@ public class FavoritesFragment extends Fragment {
                                             selection = i + 1;
                                         }
                                     }
-                                    spCountry.setAdapter(
+                                    ArrayAdapter<String> countryAdapter =
                                             new ArrayAdapter<>(
                                                     requireContext(),
-                                                    android.R.layout.simple_spinner_dropdown_item,
-                                                    names));
+                                                    R.layout.spinner_selected_item,
+                                                    names);
+                                    countryAdapter.setDropDownViewResource(
+                                            R.layout.spinner_dropdown_item);
+                                    spCountry.setAdapter(countryAdapter);
+                                    spCountry.setBackgroundResource(R.drawable.bg_spinner);
+                                    spCountry.setPopupBackgroundResource(
+                                            R.drawable.bg_spinner_popup);
                                     spCountry.setSelection(selection);
                                 }
                             }
@@ -583,6 +589,9 @@ public class FavoritesFragment extends Fragment {
                         .create();
 
         dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
+        }
         styleDialogButtons(dialog);
         UiText.apply(requireContext(), dialogView);
 
@@ -615,6 +624,9 @@ public class FavoritesFragment extends Fragment {
                     .setTextColor(android.graphics.Color.WHITE);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setBackgroundResource(R.drawable.bg_dialog_button);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setElevation(0f);
         }
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
@@ -631,9 +643,12 @@ public class FavoritesFragment extends Fragment {
                 selection = i + 1;
             }
         }
-        spinner.setAdapter(
-                new ArrayAdapter<>(
-                        requireContext(), android.R.layout.simple_spinner_dropdown_item, names));
+        ArrayAdapter<String> cityAdapter =
+                new ArrayAdapter<>(requireContext(), R.layout.spinner_selected_item, names);
+        cityAdapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
+        spinner.setAdapter(cityAdapter);
+        spinner.setBackgroundResource(R.drawable.bg_spinner);
+        spinner.setPopupBackgroundResource(R.drawable.bg_spinner_popup);
         spinner.setSelection(selection);
     }
 

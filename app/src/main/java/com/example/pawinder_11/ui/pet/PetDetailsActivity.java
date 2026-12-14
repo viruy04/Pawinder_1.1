@@ -151,18 +151,18 @@ public class PetDetailsActivity extends AppCompatActivity {
             }
             final String loadedPhotoUrl = photoUrl.trim();
             currentPhotoUrl = loadedPhotoUrl;
-            photo.setImageResource(R.drawable.image_1);
+            photo.setImageResource(R.drawable.pet_plug);
             Glide.with(photo)
                     .load(loadedPhotoUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .centerCrop()
-                    .placeholder(R.drawable.image_1)
-                    .fallback(R.drawable.image_1)
-                    .error(R.drawable.image_1)
+                    .placeholder(R.drawable.pet_plug)
+                    .fallback(R.drawable.pet_plug)
+                    .error(R.drawable.pet_plug)
                     .into(photo);
         } else {
             currentPhotoUrl = "";
-            photo.setImageResource(R.drawable.image_1);
+            photo.setImageResource(R.drawable.pet_plug);
         }
 
         photo.setOnClickListener(v -> {
