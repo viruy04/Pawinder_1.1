@@ -887,13 +887,13 @@ public class SwipeFragment extends Fragment {
             currentPhotoUrl = loadedPhotoUrl;
             // Сразу показываем локальную заглушку, чтобы ImageView не оставался пустым,
             // пока Glide загружает удалённую фотографию.
-            ivPetPhoto.setImageResource(R.drawable.image_1);
+            ivPetPhoto.setImageResource(R.drawable.pet_plug);
             Glide.with(ivPetPhoto)
                     .load(loadedPhotoUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .placeholder(R.drawable.image_1)
-                    .fallback(R.drawable.image_1)
-                    .error(R.drawable.image_1)
+                    .placeholder(R.drawable.pet_plug)
+                    .fallback(R.drawable.pet_plug)
+                    .error(R.drawable.pet_plug)
                     .centerCrop()
                     .listener(
                             new RequestListener<Drawable>() {
@@ -924,7 +924,7 @@ public class SwipeFragment extends Fragment {
                     .into(ivPetPhoto);
         } else {
             currentPhotoUrl = "";
-            ivPetPhoto.setImageResource(R.drawable.image_1);
+            ivPetPhoto.setImageResource(R.drawable.pet_plug);
         }
 
         petCardView.setTranslationX(0);
