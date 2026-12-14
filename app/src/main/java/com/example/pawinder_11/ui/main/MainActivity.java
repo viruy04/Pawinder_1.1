@@ -5,8 +5,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
@@ -62,33 +62,39 @@ public class MainActivity extends AppCompatActivity {
             btnLanguage.setText(currentLang.toUpperCase(Locale.ROOT));
 
             btnLanguage.setOnClickListener(v -> {
-                PopupMenu popup = new PopupMenu(this, v);
-                popup.getMenu().add("Русский (RU)");
-                popup.getMenu().add("English (EN)");
+                String[] languages = {"Русский  ·  RU", "English  ·  EN"};
+                AlertDialog languageDialog =
+                        new AlertDialog.Builder(this)
+                                .setTitle("Выберите язык")
+                                .setItems(
+                                        languages,
+                                        (dialog, which) -> {
+                                            String selectedLang = which == 0 ? "ru" : "en";
+                                            LanguageManager.setLanguage(this, selectedLang);
+                                            btnLanguage.setText(
+                                                    selectedLang.toUpperCase(Locale.ROOT));
 
-                popup.setOnMenuItemClickListener(item -> {
-                    String selectedLang = item.getTitle().toString().contains("RU") ? "ru" : "en";
-
-                    // Сохраняем язык
-                    LanguageManager.setLanguage(this, selectedLang);
-                    btnLanguage.setText(selectedLang.toUpperCase(Locale.ROOT));
-
-                    // Находим ТЕКУЩИЙ открытый экран
-                    Fragment currentFragment =
-                            getSupportFragmentManager().findFragmentById(R.id.fragment_container);
-
-                    // Вызываем обновление текста прямо на нем, НЕ сбрасывая карточку
-                    if (currentFragment instanceof SwipeFragment) {
-                        ((SwipeFragment) currentFragment).refreshLanguage();
-                    } else if (currentFragment instanceof FeedFragment) {
-                        ((FeedFragment) currentFragment).refreshLanguage();
-                    } else if (currentFragment instanceof FavoritesFragment) {
-                        ((FavoritesFragment) currentFragment).refreshLanguage();
-                    }
-                    return true;
-                });
-
-                popup.show();
+                                            Fragment currentFragment =
+                                                    getSupportFragmentManager()
+                                                            .findFragmentById(
+                                                                    R.id.fragment_container);
+                                            if (currentFragment instanceof SwipeFragment) {
+                                                ((SwipeFragment) currentFragment).refreshLanguage();
+                                            } else if (currentFragment instanceof FeedFragment) {
+                                                ((FeedFragment) currentFragment).refreshLanguage();
+                                            } else if (currentFragment
+                                                    instanceof FavoritesFragment) {
+                                                ((FavoritesFragment) currentFragment)
+                                                        .refreshLanguage();
+                                            }
+                                        })
+                                .create();
+                languageDialog.show();
+                if (languageDialog.getWindow() != null) {
+                    languageDialog
+                            .getWindow()
+                            .setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
+                }
             });
         }
         // При запуске открываем Ленту

@@ -1,25 +1,20 @@
-
 package com.example.pawinder_11.ui.feed;
 
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
-
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.CustomToast;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -52,18 +47,14 @@ public class FeedFragment extends Fragment {
     }
 
     @Override
-    public void onViewCreated(
-            @NonNull View view,
-            @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
 
         viewPagerFeed = view.findViewById(R.id.viewPagerFeed);
         progressBarFeed = view.findViewById(R.id.progressBarFeed);
 
-        viewPagerFeed.setOrientation(
-                ViewPager2.ORIENTATION_VERTICAL
-        );
+        viewPagerFeed.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
 
         feedAdapter = new FeedAdapter(requireContext(), petList);
         viewPagerFeed.setAdapter(feedAdapter);
@@ -80,8 +71,7 @@ public class FeedFragment extends Fragment {
                             loadNextPage();
                         }
                     }
-                }
-        );
+                });
 
         loadNextPage();
     }
@@ -102,107 +92,89 @@ public class FeedFragment extends Fragment {
         // Fault Injection — только для первой загрузки
         if (currentPage == 0) {
 
-            int faultScenario =
-                    FeedFaultInjector.getScenario(requireActivity());
+            int faultScenario = FeedFaultInjector.getScenario(requireActivity());
 
             if (faultScenario == FeedFaultInjector.HTTP_500) {
                 isLoading = false;
-                handleLoadError(
-                        "Не удалось загрузить ленту (HTTP 500)"
-                );
+                handleLoadError("Не удалось загрузить ленту (HTTP 500)");
                 return;
             }
 
             if (faultScenario == FeedFaultInjector.NETWORK_ERROR) {
                 isLoading = false;
-                handleLoadError(
-                        "Ошибка сети: тестовый сетевой сбой"
-                );
+                handleLoadError("Ошибка сети: тестовый сетевой сбой");
                 return;
             }
         }
 
         ApiClient.getApi()
                 .getPets(currentPage, PAGE_SIZE)
-                .enqueue(new Callback<List<Pet>>() {
+                .enqueue(
+                        new Callback<List<Pet>>() {
 
-                    @Override
-                    public void onResponse(
-                            @NonNull Call<List<Pet>> call,
-                            @NonNull Response<List<Pet>> response) {
+                            @Override
+                            public void onResponse(
+                                    @NonNull Call<List<Pet>> call,
+                                    @NonNull Response<List<Pet>> response) {
 
-                        if (!isAdded()) return;
+                                if (!isAdded()) return;
 
-                        isLoading = false;
-                        progressBarFeed.setVisibility(View.GONE);
+                                isLoading = false;
+                                progressBarFeed.setVisibility(View.GONE);
 
-                        if (response.isSuccessful()
-                                && response.body() != null) {
+                                if (response.isSuccessful() && response.body() != null) {
 
-                            List<Pet> newPets = response.body();
+                                    List<Pet> newPets = response.body();
 
-                            // Пустой ответ означает конец списка
-                            if (newPets.isEmpty()) {
-                                hasMore = false;
-                                return;
-                            }
+                                    // Пустой ответ означает конец списка
+                                    if (newPets.isEmpty()) {
+                                        hasMore = false;
+                                        return;
+                                    }
 
-                            int startPosition = petList.size();
+                                    int startPosition = petList.size();
 
-                            // Добавляем только ещё не загруженных животных
-                            for (Pet pet : newPets) {
-                                if (loadedPetIds.add(pet.getId())) {
-                                    petList.add(pet);
+                                    // Добавляем только ещё не загруженных животных
+                                    for (Pet pet : newPets) {
+                                        if (loadedPetIds.add(pet.getId())) {
+                                            petList.add(pet);
+                                        }
+                                    }
+
+                                    int addedCount = petList.size() - startPosition;
+
+                                    if (addedCount > 0) {
+                                        feedAdapter.notifyItemRangeInserted(
+                                                startPosition, addedCount);
+                                    }
+
+                                    currentPage++;
+
+                                    // Если животных мало, продолжаем загрузку,
+                                    // чтобы пользователь не упёрся в короткий список
+                                    if (petList.size() <= PREFETCH_THRESHOLD && hasMore) {
+                                        loadNextPage();
+                                    }
+
+                                } else {
+                                    CustomToast.showError(
+                                            requireContext(), "Ошибка сервера: " + response.code());
                                 }
                             }
 
-                            int addedCount =
-                                    petList.size() - startPosition;
+                            @Override
+                            public void onFailure(
+                                    @NonNull Call<List<Pet>> call, @NonNull Throwable t) {
 
-                            if (addedCount > 0) {
-                                feedAdapter.notifyItemRangeInserted(
-                                        startPosition,
-                                        addedCount
-                                );
+                                if (!isAdded()) return;
+
+                                isLoading = false;
+
+                                Log.e("FeedFragment", "Network error", t);
+
+                                handleLoadError("Ошибка сети: " + t.getMessage());
                             }
-
-                            currentPage++;
-
-                            // Если животных мало, продолжаем загрузку,
-                            // чтобы пользователь не упёрся в короткий список
-                            if (petList.size() <= PREFETCH_THRESHOLD
-                                    && hasMore) {
-                                loadNextPage();
-                            }
-
-                        } else {
-                            CustomToast.showError(
-                                    requireContext(),
-                                    "Ошибка сервера: " + response.code()
-                            );
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(
-                            @NonNull Call<List<Pet>> call,
-                            @NonNull Throwable t) {
-
-                        if (!isAdded()) return;
-
-                        isLoading = false;
-
-                        Log.e(
-                                "FeedFragment",
-                                "Network error",
-                                t
-                        );
-
-                        handleLoadError(
-                                "Ошибка сети: " + t.getMessage()
-                        );
-                    }
-                });
+                        });
     }
 
     private void handleLoadError(String message) {
@@ -211,9 +183,6 @@ public class FeedFragment extends Fragment {
 
         progressBarFeed.setVisibility(View.GONE);
 
-        CustomToast.showError(
-                requireContext(),
-                message
-        );
+        CustomToast.showError(requireContext(), message);
     }
 }

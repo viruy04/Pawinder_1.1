@@ -7,7 +7,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,13 +18,12 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -65,7 +66,7 @@ public class SwipeFragment extends Fragment {
 
     private static final int TAP_SLOP_PX = 15;
     private static final int SWIPE_THRESHOLD_PX = 250;
-    private static final int PETS_PAGE_SIZE = 100;
+    private static final int PETS_PAGE_SIZE = 30;
     private static final int MAX_PET_PAGES = 100;
     private static final int AGE_GROUP_FIRST_YEAR = 1;
     private static final int AGE_GROUP_THREE_YEARS = 3;
@@ -96,6 +97,8 @@ public class SwipeFragment extends Fragment {
     private int currentIndex = 0;
     private int displayRequestToken = 0;
     private boolean isSwiping = false;
+    private boolean initialSwipeContentShown = false;
+    private boolean favoritesLoadedForSwipe = false;
 
     private View btnSwipeFilters;
     private View btnSmartMode;
@@ -178,6 +181,11 @@ public class SwipeFragment extends Fragment {
     }
 
     private void loadPetsFromApi() {
+        initialSwipeContentShown = false;
+        favoritesLoadedForSwipe = false;
+        allPets = new ArrayList<>();
+        petList = new ArrayList<>();
+        currentIndex = 0;
         progressBar.setVisibility(View.VISIBLE);
         contentContainer.setVisibility(View.GONE);
         Map<String, Pet> collectedPets = new LinkedHashMap<>();
@@ -236,6 +244,17 @@ public class SwipeFragment extends Fragment {
                                                 + ", всего уникальных "
                                                 + collectedPets.size());
 
+                                // Первую карточку показываем сразу после первой страницы.
+                                // Остальные страницы продолжают загружаться в фоне.
+                                if (page == 0 && !initialSwipeContentShown) {
+                                    allPets = new ArrayList<>(collectedPets.values());
+                                    initialSwipeContentShown = true;
+                                    applySwipeFilters();
+                                    loadFavoriteIdsInBackground();
+                                } else if (added > 0 && initialSwipeContentShown) {
+                                    appendNewSwipePets(response.body());
+                                }
+
                                 // Если страница пуста или API повторило предыдущий набор, дальше
                                 // идти некуда.
                                 if (response.body().isEmpty() || added == 0) {
@@ -258,18 +277,44 @@ public class SwipeFragment extends Fragment {
 
     private void finishLoadingPets(Map<String, Pet> collectedPets) {
         if (!isAdded()) return;
-        allPets = new ArrayList<>(collectedPets.values());
-        Log.i(SWIPE_PAGING_LOG_TAG, "Всего загружено уникальных питомцев: " + allPets.size());
-        if (allPets.isEmpty()) {
-            progressBar.setVisibility(View.GONE);
-            if (getContext() != null) {
-                CustomToast.showError(requireContext(), "Список питомцев пуст");
+        if (!initialSwipeContentShown) {
+            allPets = new ArrayList<>(collectedPets.values());
+            initialSwipeContentShown = true;
+            Log.i(
+                    SWIPE_PAGING_LOG_TAG,
+                    "Первая карточка будет показана после завершения первой страницы");
+            if (allPets.isEmpty()) {
+                progressBar.setVisibility(View.GONE);
+                if (getContext() != null) {
+                    CustomToast.showError(requireContext(), "Список питомцев пуст");
+                }
+                return;
             }
-            return;
+            applySwipeFilters();
+            loadFavoriteIdsInBackground();
         }
-        // Не запускаем загрузку всех 155+ фотографий одновременно:
-        // Glide загрузит фото текущей карточки по мере показа.
-        loadFavoriteIdsThenShow();
+        Log.i(SWIPE_PAGING_LOG_TAG, "Всего загружено уникальных питомцев: " + collectedPets.size());
+    }
+
+    private void appendNewSwipePets(List<Pet> pagePets) {
+        if (!isAdded() || pagePets == null || pagePets.isEmpty()) return;
+        Set<String> existing = new HashSet<>();
+        for (Pet pet : allPets) existing.add(String.valueOf(pet.getId()));
+        for (Pet pet : pagePets) {
+            if (pet == null) continue;
+            String id = String.valueOf(pet.getId());
+            if (!existing.add(id)) continue;
+            allPets.add(pet);
+            if (!isAlreadySeenOrLiked(pet) && matchesSwipeFilters(pet)) {
+                petList.add(pet);
+            }
+        }
+        // Не перерисовываем текущую карточку: новые варианты добавляются в конец очереди.
+        // Если первая страница не дала подходящих питомцев, показываем найденные на следующих.
+        if (!petList.isEmpty() && currentIndex >= petList.size()) {
+            currentIndex = 0;
+            showCurrentPetOrEmpty();
+        }
     }
 
     private String historyKey(String suffix) {
@@ -308,12 +353,10 @@ public class SwipeFragment extends Fragment {
         }
     }
 
-    /** Старые лайки из серверного избранного тоже исключаются из свайпов. */
-    private void loadFavoriteIdsThenShow() {
-        if (!isAdded() || currentUserId == -1) {
-            applySwipeFilters();
-            return;
-        }
+    /** Старые лайки загружаются параллельно с показом карточек и не задерживают старт свайпов. */
+    private void loadFavoriteIdsInBackground() {
+        if (favoritesLoadedForSwipe || !isAdded() || currentUserId == -1) return;
+        favoritesLoadedForSwipe = true;
         ApiClient.getApi()
                 .getFavorites(currentUserId)
                 .enqueue(
@@ -321,19 +364,45 @@ public class SwipeFragment extends Fragment {
                             @Override
                             public void onResponse(
                                     Call<List<Pet>> call, Response<List<Pet>> response) {
-                                if (!isAdded()) return;
-                                if (response.isSuccessful() && response.body() != null) {
-                                    Set<String> liked = readIdSet(SWIPE_LIKED_IDS_KEY);
-                                    Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
-                                    for (Pet favorite : response.body()) {
-                                        String id = String.valueOf(favorite.getId());
-                                        liked.add(id);
-                                        seen.add(id);
-                                    }
-                                    saveIdSet(SWIPE_LIKED_IDS_KEY, liked);
-                                    saveIdSet(SWIPE_SEEN_IDS_KEY, seen);
+                                if (!isAdded()
+                                        || !response.isSuccessful()
+                                        || response.body() == null) return;
+                                String currentPetId = null;
+                                if (petList != null
+                                        && currentIndex >= 0
+                                        && currentIndex < petList.size()) {
+                                    currentPetId =
+                                            String.valueOf(petList.get(currentIndex).getId());
                                 }
-                                applySwipeFilters();
+                                Set<String> liked = readIdSet(SWIPE_LIKED_IDS_KEY);
+                                Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
+                                for (Pet favorite : response.body()) {
+                                    if (favorite == null) continue;
+                                    String id = String.valueOf(favorite.getId());
+                                    liked.add(id);
+                                    seen.add(id);
+                                }
+                                saveIdSet(SWIPE_LIKED_IDS_KEY, liked);
+                                saveIdSet(SWIPE_SEEN_IDS_KEY, seen);
+
+                                List<Pet> filtered = new ArrayList<>();
+                                for (Pet pet : allPets) {
+                                    if (!isAlreadySeenOrLiked(pet) && matchesSwipeFilters(pet))
+                                        filtered.add(pet);
+                                }
+                                sortBySmartPreferences(filtered);
+                                petList = filtered;
+                                currentIndex = 0;
+                                if (currentPetId != null) {
+                                    for (int i = 0; i < petList.size(); i++) {
+                                        if (currentPetId.equals(
+                                                String.valueOf(petList.get(i).getId()))) {
+                                            currentIndex = i;
+                                            break;
+                                        }
+                                    }
+                                }
+                                showCurrentPetOrEmpty();
                             }
 
                             @Override
@@ -342,7 +411,6 @@ public class SwipeFragment extends Fragment {
                                         "SWIPE_HISTORY",
                                         "Не удалось загрузить избранное; используется локальная история",
                                         t);
-                                if (isAdded()) applySwipeFilters();
                             }
                         });
     }
@@ -375,6 +443,9 @@ public class SwipeFragment extends Fragment {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setBackgroundResource(R.drawable.bg_dialog_button);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setElevation(0f);
         }
         if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
@@ -389,19 +460,20 @@ public class SwipeFragment extends Fragment {
 
         LinearLayout form = new LinearLayout(requireContext());
         form.setOrientation(LinearLayout.VERTICAL);
+        form.setBackgroundColor(Color.parseColor("#F3E8DC"));
         int horizontal = dpToPx(20);
         form.setPadding(horizontal, dpToPx(8), horizontal, dpToPx(4));
 
-        Spinner typeSpinner =
+        FilterDropdown typeSpinner =
                 addFilterSpinner(
                         form,
                         "Вид животного",
                         new String[] {FILTER_ANY, "Кошки", "Собаки"},
                         selectedType);
-        Spinner sexSpinner =
+        FilterDropdown sexSpinner =
                 addFilterSpinner(
                         form, "Пол", new String[] {FILTER_ANY, "Мальчик", "Девочка"}, selectedSex);
-        Spinner ageSpinner =
+        FilterDropdown ageSpinner =
                 addFilterSpinner(
                         form,
                         "Возраст",
@@ -409,8 +481,9 @@ public class SwipeFragment extends Fragment {
                             FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
                         selectedAge);
-        Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
-        Spinner activitySpinner =
+        FilterDropdown breedSpinner =
+                addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
+        FilterDropdown activitySpinner =
                 addFilterSpinner(
                         form,
                         "Активность",
@@ -431,14 +504,17 @@ public class SwipeFragment extends Fragment {
                         .create();
 
         dialog.setOnShowListener(ignored -> {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
+            }
             styleDialogButtons(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
-                        selectedType = typeSpinner.getSelectedItem().toString();
-                        selectedSex = sexSpinner.getSelectedItem().toString();
-                        selectedAge = ageSpinner.getSelectedItem().toString();
-                        selectedBreed = breedSpinner.getSelectedItem().toString();
-                        selectedActivity = activitySpinner.getSelectedItem().toString();
+                        selectedType = typeSpinner.getSelectedItem();
+                        selectedSex = sexSpinner.getSelectedItem();
+                        selectedAge = ageSpinner.getSelectedItem();
+                        selectedBreed = breedSpinner.getSelectedItem();
+                        selectedActivity = activitySpinner.getSelectedItem();
                         saveSwipeFilters();
                         applySwipeFilters();
                         dialog.dismiss();
@@ -463,12 +539,15 @@ public class SwipeFragment extends Fragment {
 
         LinearLayout content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
+        content.setBackgroundColor(Color.parseColor("#F3E8DC"));
         content.setPadding(dpToPx(22), dpToPx(8), dpToPx(22), dpToPx(8));
 
         CheckBox enabled = new CheckBox(requireContext());
         enabled.setText("Использовать умный подбор");
         enabled.setTextSize(16);
         enabled.setChecked(smartModeEnabled);
+        enabled.setButtonTintList(
+                android.content.res.ColorStateList.valueOf(Color.parseColor("#8A5A2E")));
         content.addView(enabled);
 
         TextView explanation = new TextView(requireContext());
@@ -492,6 +571,9 @@ public class SwipeFragment extends Fragment {
                         .create();
 
         dialog.setOnShowListener(ignored -> {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
+            }
             styleDialogButtons(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
@@ -688,35 +770,159 @@ public class SwipeFragment extends Fragment {
                                 scores.getOrDefault(left.getId(), 0.0)));
     }
 
-    private Spinner addFilterSpinner(
+    /** Кастомный выпадающий список без системного Spinner popup и затемнения окна. */
+    private final class FilterDropdown extends LinearLayout {
+        private final TextView valueView;
+        private final String[] options;
+        private String selectedValue;
+        private PopupWindow popupWindow;
+
+        FilterDropdown(String[] options, String selected) {
+            super(requireContext());
+            this.options = options;
+            this.selectedValue = selected;
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(dpToPx(14), 0, dpToPx(14), 0);
+            setBackground(
+                    createRoundedBackground(Color.parseColor("#EFD9A0"), 12, Color.TRANSPARENT));
+            setClickable(true);
+            setFocusable(true);
+            setMinimumHeight(dpToPx(48));
+
+            valueView = new TextView(requireContext());
+            valueView.setTextColor(Color.parseColor("#3B2A1A"));
+            valueView.setTextSize(15);
+            valueView.setSingleLine(true);
+            valueView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            valueView.setText(selectedValue);
+            LayoutParams textParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            addView(valueView, textParams);
+
+            TextView arrow = new TextView(requireContext());
+            arrow.setText("▾");
+            arrow.setTextSize(22);
+            arrow.setTextColor(Color.parseColor("#7A5230"));
+            arrow.setGravity(Gravity.CENTER);
+            addView(arrow, new LayoutParams(dpToPx(24), LayoutParams.MATCH_PARENT));
+            setOnClickListener(v -> showOptions());
+        }
+
+        String getSelectedItem() {
+            return selectedValue;
+        }
+
+        private void showOptions() {
+            if (popupWindow != null && popupWindow.isShowing()) {
+                popupWindow.dismiss();
+                return;
+            }
+
+            LinearLayout optionsContainer = new LinearLayout(requireContext());
+            optionsContainer.setOrientation(VERTICAL);
+            optionsContainer.setPadding(dpToPx(5), dpToPx(5), dpToPx(5), dpToPx(5));
+
+            for (String option : options) {
+                TextView item = new TextView(requireContext());
+                item.setText(option);
+                item.setTextSize(15);
+                item.setTextColor(Color.parseColor("#3B2A1A"));
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setPadding(dpToPx(13), 0, dpToPx(13), 0);
+                item.setMinHeight(dpToPx(44));
+
+                item.setBackground(
+                        createRoundedBackground(
+                                option.equals(selectedValue)
+                                        ? Color.parseColor("#EFC9A0")
+                                        : Color.TRANSPARENT,
+                                9,
+                                Color.TRANSPARENT));
+
+                item.setOnClickListener(v -> {
+                    selectedValue = option;
+                    valueView.setText(option);
+                    if (popupWindow != null) {
+                        popupWindow.dismiss();
+                    }
+                });
+
+                optionsContainer.addView(
+                        item, new LayoutParams(LayoutParams.MATCH_PARENT, dpToPx(44)));
+            }
+
+            ScrollView optionsScroll = new ScrollView(requireContext());
+            optionsScroll.setFillViewport(true);
+            optionsScroll.setVerticalScrollBarEnabled(false);
+            optionsScroll.addView(optionsContainer);
+
+            GradientDrawable popupBackground =
+                    createRoundedBackground(
+                            Color.parseColor("#FFF8EF"), 13, Color.parseColor("#D8B78F"));
+
+            // Определяем доступное пространство над и под полем.
+            Rect visibleFrame = new Rect();
+            getWindowVisibleDisplayFrame(visibleFrame);
+
+            int[] location = new int[2];
+            getLocationOnScreen(location);
+
+            int spaceAbove = location[1] - visibleFrame.top - dpToPx(8);
+
+            int spaceBelow = visibleFrame.bottom - (location[1] + getHeight()) - dpToPx(8);
+
+            int desiredHeight = Math.min(dpToPx(options.length * 44 + 10), dpToPx(260));
+
+            // Открываем список там, где больше свободного места.
+            boolean openAbove = spaceAbove > spaceBelow;
+
+            int availableSpace = Math.max(1, openAbove ? spaceAbove : spaceBelow);
+
+            int popupHeight = Math.min(desiredHeight, availableSpace);
+
+            popupWindow = new PopupWindow(optionsScroll, getWidth(), popupHeight, true);
+
+            popupWindow.setBackgroundDrawable(popupBackground);
+            popupWindow.setOutsideTouchable(true);
+            popupWindow.setElevation(dpToPx(8));
+            popupWindow.setAnimationStyle(0);
+            popupWindow.setClippingEnabled(true);
+
+            if (openAbove) {
+                popupWindow.showAsDropDown(this, 0, -getHeight() - popupHeight - dpToPx(4));
+            } else {
+                popupWindow.showAsDropDown(this, 0, dpToPx(4));
+            }
+        }
+    }
+
+    private GradientDrawable createRoundedBackground(int fillColor, int radiusDp, int strokeColor) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fillColor);
+        drawable.setCornerRadius(dpToPx(radiusDp));
+        if (strokeColor != Color.TRANSPARENT) drawable.setStroke(dpToPx(1), strokeColor);
+        return drawable;
+    }
+
+    private FilterDropdown addFilterSpinner(
             LinearLayout parent, String label, String[] options, String selected) {
         TextView title = new TextView(requireContext());
         title.setText(label);
         title.setTextSize(14);
-        title.setTextColor(Color.BLACK);
+        title.setTextColor(Color.parseColor("#2B1D10"));
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams titleParams =
                 new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dpToPx(10);
         parent.addView(title, titleParams);
 
-        Spinner spinner = new Spinner(requireContext());
-        ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, options);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        int selectedIndex = 0;
-        for (int i = 0; i < options.length; i++) {
-            if (options[i].equals(selected)) {
-                selectedIndex = i;
-                break;
-            }
-        }
-        spinner.setSelection(selectedIndex);
-        parent.addView(
-                spinner,
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48)));
-        return spinner;
+        FilterDropdown dropdown = new FilterDropdown(options, selected);
+        LinearLayout.LayoutParams dropdownParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48));
+        dropdownParams.topMargin = dpToPx(3);
+        parent.addView(dropdown, dropdownParams);
+        return dropdown;
     }
 
     private String[] getBreedOptions() {
