@@ -492,8 +492,7 @@ public class SwipeFragment extends Fragment {
                         form,
                         "Активность",
                         new String[] {FILTER_ANY_FEMININE, "Низкая", "Умеренная", "Высокая"},
-                        selectedActivity,
-                        false);
+                        selectedActivity);
 
         ScrollView scrollView = new ScrollView(requireContext());
         scrollView.setFillViewport(true);
