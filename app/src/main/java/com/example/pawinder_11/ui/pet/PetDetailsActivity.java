@@ -19,10 +19,10 @@ import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.TranslationManager;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -31,11 +31,27 @@ import retrofit2.Response;
 public class PetDetailsActivity extends AppCompatActivity {
     public static final String EXTRA_PET_ID = "pet_id";
 
+    private static final int PLURAL_TEEN_START = 10;
+    private static final int PLURAL_TEEN_END = 20;
+    private static final int PLURAL_FEW_START = 1;
+    private static final int PLURAL_FEW_END = 5;
+    private static final int PLURAL_ONE_ENDING = 1;
+    private static final int LAST_TWO_DIGITS_BASE = 100;
+    private static final int LAST_DIGIT_BASE = 10;
+
     private ImageView photo;
     private ProgressBar progress;
     private TextView error;
-    private TextView name, subtitle, sex, birthday, age, activity;
-    private TextView description, habits, temperament, type;
+    private TextView name;
+    private TextView subtitle;
+    private TextView sex;
+    private TextView birthday;
+    private TextView age;
+    private TextView activity;
+    private TextView description;
+    private TextView habits;
+    private TextView temperament;
+    private TextView type;
     private String currentPhotoUrl = "";
 
     @Override
@@ -225,40 +241,34 @@ public class PetDetailsActivity extends AppCompatActivity {
     private String formatBirthday(String birthdayValue) {
         if (birthdayValue == null || birthdayValue.trim().isEmpty()) return "Не указана";
         try {
-            SimpleDateFormat source = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
-            source.setLenient(false);
-            Date date = source.parse(birthdayValue);
-            return date == null
-                    ? birthdayValue
-                    : new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(date);
-        } catch (ParseException ex) {
+            LocalDate date = LocalDate.parse(birthdayValue.trim());
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.getDefault());
+            return date.format(formatter);
+        } catch (DateTimeParseException ex) {
             return birthdayValue;
         }
     }
 
     private String formatAge(String birthdayValue) {
-        if (birthdayValue == null || birthdayValue.trim().isEmpty()) return "Возраст не указан";
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
-        format.setLenient(false);
+        if (birthdayValue == null || birthdayValue.trim().isEmpty()) {
+            return "Возраст не указан";
+        }
         try {
-            Date birthDate = format.parse(birthdayValue);
-            if (birthDate == null) return "Возраст не удалось определить";
-
-            Calendar birth = Calendar.getInstance();
-            birth.setTime(birthDate);
-            Calendar today = Calendar.getInstance();
-            if (birth.after(today)) return "Дата рождения указана некорректно";
-
-            int years = today.get(Calendar.YEAR) - birth.get(Calendar.YEAR);
-            int months = today.get(Calendar.MONTH) - birth.get(Calendar.MONTH);
-            if (today.get(Calendar.DAY_OF_MONTH) < birth.get(Calendar.DAY_OF_MONTH)) months--;
-            if (months < 0) {
-                years--;
-                months += 12;
+            LocalDate birthDate = LocalDate.parse(birthdayValue.trim());
+            LocalDate today = LocalDate.now();
+            if (birthDate.isAfter(today)) {
+                return "Дата рождения указана некорректно";
             }
 
+            Period agePeriod = Period.between(birthDate, today);
+            int years = agePeriod.getYears();
+            int months = agePeriod.getMonths();
+
             if (years == 0 && months == 0) return "Меньше месяца";
-            if (years == 0) return months + " " + plural(months, "месяц", "месяца", "месяцев");
+            if (years == 0) {
+                return months + " " + plural(months, "месяц", "месяца", "месяцев");
+            }
             if (months == 0) return years + " " + plural(years, "год", "года", "лет");
             return years
                     + " "
@@ -267,17 +277,17 @@ public class PetDetailsActivity extends AppCompatActivity {
                     + months
                     + " "
                     + plural(months, "месяц", "месяца", "месяцев");
-        } catch (ParseException ex) {
+        } catch (DateTimeParseException ex) {
             return "Возраст не удалось определить";
         }
     }
 
     private String plural(int number, String one, String few, String many) {
-        int n = Math.abs(number) % 100;
-        int n1 = n % 10;
-        if (n > 10 && n < 20) return many;
-        if (n1 > 1 && n1 < 5) return few;
-        if (n1 == 1) return one;
+        int n = Math.abs(number) % LAST_TWO_DIGITS_BASE;
+        int n1 = n % LAST_DIGIT_BASE;
+        if (n > PLURAL_TEEN_START && n < PLURAL_TEEN_END) return many;
+        if (n1 > PLURAL_FEW_START && n1 < PLURAL_FEW_END) return few;
+        if (n1 == PLURAL_ONE_ENDING) return one;
         return many;
     }
 

@@ -44,6 +44,7 @@ import retrofit2.Response;
 public class FavoritesFragment extends Fragment {
 
     private static final String MSG_LOADING = "Загрузка…";
+    private static final String AVATAR_LOG_TAG = "AVATAR";
     private static final String MSG_NO_CONNECTION = "Нет связи с сервером";
     private static final int HTTP_BAD_REQUEST = 400;
 
@@ -606,7 +607,7 @@ public class FavoritesFragment extends Fragment {
                                     showAvatarDialog(response.body());
                                 } else {
                                     Log.w(
-                                            "AVATAR",
+                                            AVATAR_LOG_TAG,
                                             "Ошибка запроса аватарок ("
                                                     + response.code()
                                                     + "), используем резервный выбор");
@@ -618,7 +619,7 @@ public class FavoritesFragment extends Fragment {
                             public void onFailure(Call<List<Avatar>> call, Throwable t) {
                                 if (!isAdded()) return;
                                 Log.w(
-                                        "AVATAR",
+                                        AVATAR_LOG_TAG,
                                         "Сбой сети при запросе аватарок, используем резервный выбор",
                                         t);
                                 showLocalAvatarDialog();
@@ -703,7 +704,7 @@ public class FavoritesFragment extends Fragment {
                                     bindProfile();
                                 } else {
                                     Log.w(
-                                            "AVATAR",
+                                            AVATAR_LOG_TAG,
                                             "Сервер вернул "
                                                     + response.code()
                                                     + " при сохранении аватара. Аватар сохранён локально.");
@@ -714,7 +715,7 @@ public class FavoritesFragment extends Fragment {
                             public void onFailure(Call<Profile> call, Throwable t) {
                                 if (!isAdded()) return;
                                 Log.w(
-                                        "AVATAR",
+                                        AVATAR_LOG_TAG,
                                         "Сбой сети при сохранении аватара. Аватар сохранён локально.",
                                         t);
                             }

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 import com.example.pawinder_11.api.MyMemoryClient;
 import com.example.pawinder_11.model.MyMemoryResponse;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -70,7 +71,7 @@ public class TranslationManager {
                                                         .getTranslatedText();
                                         if (value != null
                                                 && !value.trim().isEmpty()
-                                                && !value.toLowerCase()
+                                                && !value.toLowerCase(Locale.ROOT)
                                                         .contains("mymemory warning")) {
                                             translatedParts[index] = value.trim();
                                         }
@@ -110,7 +111,7 @@ public class TranslationManager {
         return cyrillic >= latin ? "ru" : "en";
     }
 
-    private static String joinParts(String[] parts) {
+    private static String joinParts(String... parts) {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < parts.length; i++) {
             if (i > 0) result.append(' ');

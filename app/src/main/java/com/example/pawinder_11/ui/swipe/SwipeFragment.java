@@ -43,12 +43,11 @@ import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.google.android.material.button.MaterialButton;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -68,6 +67,17 @@ public class SwipeFragment extends Fragment {
     private static final int SWIPE_THRESHOLD_PX = 250;
     private static final int PETS_PAGE_SIZE = 100;
     private static final int MAX_PET_PAGES = 100;
+    private static final int AGE_GROUP_FIRST_YEAR = 1;
+    private static final int AGE_GROUP_THREE_YEARS = 3;
+    private static final int AGE_GROUP_SEVEN_YEARS = 7;
+    private static final String FILTER_ANY = "Любой";
+    private static final String FILTER_ANY_FEMININE = "Любая";
+    private static final String FILTER_CATS = "Кошки";
+    private static final String FILTER_DOGS = "Собаки";
+    private static final String SMART_ENABLED_KEY = "enabled";
+    private static final String SWIPE_SEEN_IDS_KEY = "swipe_seen_ids";
+    private static final String SWIPE_LIKED_IDS_KEY = "swipe_liked_ids";
+    private static final String SWIPE_PAGING_LOG_TAG = "SWIPE_PAGING";
 
     private View progressBar;
     private View contentContainer;
@@ -98,18 +108,17 @@ public class SwipeFragment extends Fragment {
     private SharedPreferences smartPrefs;
     private int currentUserId = -1;
 
-    private String selectedType = "Любой";
-    private String selectedSex = "Любой";
-    private String selectedAge = "Любой";
-    private String selectedBreed = "Любая";
-    private String selectedActivity = "Любая";
+    private String selectedType = FILTER_ANY;
+    private String selectedSex = FILTER_ANY;
+    private String selectedAge = FILTER_ANY;
+    private String selectedBreed = FILTER_ANY_FEMININE;
+    private String selectedActivity = FILTER_ANY_FEMININE;
 
     private String currentPhotoUrl = ""; // Для хранения текущей ссылки на фото
     private boolean longPressTriggered = false;
 
     // Переменные для свайпа
     private float dX;
-    private float dY;
     private float startX;
     private float startY;
 
@@ -141,7 +150,7 @@ public class SwipeFragment extends Fragment {
         btnRestartSwipes = view.findViewById(R.id.btnRestartSwipes);
         currentUserId = SessionManager.getUserId(requireContext());
         smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
-        smartModeEnabled = smartPrefs.getBoolean(userKey("enabled"), false);
+        smartModeEnabled = smartPrefs.getBoolean(userKey(SMART_ENABLED_KEY), false);
         restoreSwipeFilters();
         updateSmartButton();
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
@@ -149,7 +158,7 @@ public class SwipeFragment extends Fragment {
         btnRestartSwipes.setOnClickListener(v -> {
             if (smartPrefs != null) {
                 // Повторно показываем только пропущенных; лайкнутые остаются исключёнными.
-                smartPrefs.edit().remove(historyKey("swipe_seen_ids")).apply();
+                smartPrefs.edit().remove(historyKey(SWIPE_SEEN_IDS_KEY)).apply();
             }
             applySwipeFilters();
         });
@@ -184,7 +193,7 @@ public class SwipeFragment extends Fragment {
         if (!isAdded()) return;
         if (page >= MAX_PET_PAGES) {
             finishLoadingPets(collectedPets);
-            Log.w("SWIPE_PAGING", "Достигнут защитный предел страниц: " + MAX_PET_PAGES);
+            Log.w(SWIPE_PAGING_LOG_TAG, "Достигнут защитный предел страниц: " + MAX_PET_PAGES);
             return;
         }
 
@@ -198,7 +207,7 @@ public class SwipeFragment extends Fragment {
                                 if (!isAdded()) return;
                                 if (!response.isSuccessful() || response.body() == null) {
                                     Log.e(
-                                            "SWIPE_PAGING",
+                                            SWIPE_PAGING_LOG_TAG,
                                             "Ошибка страницы "
                                                     + page
                                                     + ": HTTP "
@@ -217,7 +226,7 @@ public class SwipeFragment extends Fragment {
                                 }
                                 int added = collectedPets.size() - before;
                                 Log.d(
-                                        "SWIPE_PAGING",
+                                        SWIPE_PAGING_LOG_TAG,
                                         "Страница "
                                                 + page
                                                 + ": получено "
@@ -238,7 +247,10 @@ public class SwipeFragment extends Fragment {
 
                             @Override
                             public void onFailure(Call<List<Pet>> call, Throwable t) {
-                                Log.e("SWIPE_PAGING", "Не удалось загрузить страницу " + page, t);
+                                Log.e(
+                                        SWIPE_PAGING_LOG_TAG,
+                                        "Не удалось загрузить страницу " + page,
+                                        t);
                                 if (isAdded()) finishLoadingPets(collectedPets);
                             }
                         });
@@ -247,7 +259,7 @@ public class SwipeFragment extends Fragment {
     private void finishLoadingPets(Map<String, Pet> collectedPets) {
         if (!isAdded()) return;
         allPets = new ArrayList<>(collectedPets.values());
-        Log.i("SWIPE_PAGING", "Всего загружено уникальных питомцев: " + allPets.size());
+        Log.i(SWIPE_PAGING_LOG_TAG, "Всего загружено уникальных питомцев: " + allPets.size());
         if (allPets.isEmpty()) {
             progressBar.setVisibility(View.GONE);
             if (getContext() != null) {
@@ -278,21 +290,21 @@ public class SwipeFragment extends Fragment {
     private boolean isAlreadySeenOrLiked(Pet pet) {
         if (pet == null) return true;
         String id = String.valueOf(pet.getId());
-        return readIdSet("swipe_seen_ids").contains(id)
-                || readIdSet("swipe_liked_ids").contains(id);
+        return readIdSet(SWIPE_SEEN_IDS_KEY).contains(id)
+                || readIdSet(SWIPE_LIKED_IDS_KEY).contains(id);
     }
 
     private void markCurrentPetSeen(boolean liked) {
         if (petList == null || currentIndex < 0 || currentIndex >= petList.size()) return;
         Pet pet = petList.get(currentIndex);
         String id = String.valueOf(pet.getId());
-        Set<String> seen = readIdSet("swipe_seen_ids");
+        Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
         seen.add(id);
-        saveIdSet("swipe_seen_ids", seen);
+        saveIdSet(SWIPE_SEEN_IDS_KEY, seen);
         if (liked) {
-            Set<String> likedIds = readIdSet("swipe_liked_ids");
+            Set<String> likedIds = readIdSet(SWIPE_LIKED_IDS_KEY);
             likedIds.add(id);
-            saveIdSet("swipe_liked_ids", likedIds);
+            saveIdSet(SWIPE_LIKED_IDS_KEY, likedIds);
         }
     }
 
@@ -311,15 +323,15 @@ public class SwipeFragment extends Fragment {
                                     Call<List<Pet>> call, Response<List<Pet>> response) {
                                 if (!isAdded()) return;
                                 if (response.isSuccessful() && response.body() != null) {
-                                    Set<String> liked = readIdSet("swipe_liked_ids");
-                                    Set<String> seen = readIdSet("swipe_seen_ids");
+                                    Set<String> liked = readIdSet(SWIPE_LIKED_IDS_KEY);
+                                    Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
                                     for (Pet favorite : response.body()) {
                                         String id = String.valueOf(favorite.getId());
                                         liked.add(id);
                                         seen.add(id);
                                     }
-                                    saveIdSet("swipe_liked_ids", liked);
-                                    saveIdSet("swipe_seen_ids", seen);
+                                    saveIdSet(SWIPE_LIKED_IDS_KEY, liked);
+                                    saveIdSet(SWIPE_SEEN_IDS_KEY, seen);
                                 }
                                 applySwipeFilters();
                             }
@@ -337,11 +349,11 @@ public class SwipeFragment extends Fragment {
 
     private void restoreSwipeFilters() {
         if (smartPrefs == null) return;
-        selectedType = smartPrefs.getString(userKey("filter_type"), "Любой");
-        selectedSex = smartPrefs.getString(userKey("filter_sex"), "Любой");
-        selectedAge = smartPrefs.getString(userKey("filter_age"), "Любой");
-        selectedBreed = smartPrefs.getString(userKey("filter_breed"), "Любая");
-        selectedActivity = smartPrefs.getString(userKey("filter_activity"), "Любая");
+        selectedType = smartPrefs.getString(userKey("filter_type"), FILTER_ANY);
+        selectedSex = smartPrefs.getString(userKey("filter_sex"), FILTER_ANY);
+        selectedAge = smartPrefs.getString(userKey("filter_age"), FILTER_ANY);
+        selectedBreed = smartPrefs.getString(userKey("filter_breed"), FILTER_ANY_FEMININE);
+        selectedActivity = smartPrefs.getString(userKey("filter_activity"), FILTER_ANY_FEMININE);
     }
 
     private void saveSwipeFilters() {
@@ -384,17 +396,17 @@ public class SwipeFragment extends Fragment {
                 addFilterSpinner(
                         form,
                         "Вид животного",
-                        new String[] {"Любой", "Кошки", "Собаки"},
+                        new String[] {FILTER_ANY, "Кошки", "Собаки"},
                         selectedType);
         Spinner sexSpinner =
                 addFilterSpinner(
-                        form, "Пол", new String[] {"Любой", "Мальчик", "Девочка"}, selectedSex);
+                        form, "Пол", new String[] {FILTER_ANY, "Мальчик", "Девочка"}, selectedSex);
         Spinner ageSpinner =
                 addFilterSpinner(
                         form,
                         "Возраст",
                         new String[] {
-                            "Любой", "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                            FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
                         selectedAge);
         Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
@@ -402,7 +414,7 @@ public class SwipeFragment extends Fragment {
                 addFilterSpinner(
                         form,
                         "Активность",
-                        new String[] {"Любая", "Низкая", "Умеренная", "Высокая"},
+                        new String[] {FILTER_ANY_FEMININE, "Низкая", "Умеренная", "Высокая"},
                         selectedActivity);
 
         ScrollView scrollView = new ScrollView(requireContext());
@@ -433,11 +445,11 @@ public class SwipeFragment extends Fragment {
                     });
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                     .setOnClickListener(v -> {
-                        selectedType = "Любой";
-                        selectedSex = "Любой";
-                        selectedAge = "Любой";
-                        selectedBreed = "Любая";
-                        selectedActivity = "Любая";
+                        selectedType = FILTER_ANY;
+                        selectedSex = FILTER_ANY;
+                        selectedAge = FILTER_ANY;
+                        selectedBreed = FILTER_ANY_FEMININE;
+                        selectedActivity = FILTER_ANY_FEMININE;
                         saveSwipeFilters();
                         applySwipeFilters();
                         dialog.dismiss();
@@ -484,7 +496,10 @@ public class SwipeFragment extends Fragment {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
                         smartModeEnabled = enabled.isChecked();
-                        smartPrefs.edit().putBoolean(userKey("enabled"), smartModeEnabled).apply();
+                        smartPrefs
+                                .edit()
+                                .putBoolean(userKey(SMART_ENABLED_KEY), smartModeEnabled)
+                                .apply();
                         updateSmartButton();
                         applySwipeFilters();
                         dialog.dismiss();
@@ -530,8 +545,8 @@ public class SwipeFragment extends Fragment {
         smartPrefs
                 .edit()
                 .remove(userKey("liked_pet_ids"))
-                .remove(userKey("enabled"))
-                .putBoolean(userKey("enabled"), smartModeEnabled)
+                .remove(userKey(SMART_ENABLED_KEY))
+                .putBoolean(userKey(SMART_ENABLED_KEY), smartModeEnabled)
                 .apply();
         String prefix = userKey("count_");
         SharedPreferences.Editor editor = smartPrefs.edit();
@@ -582,25 +597,12 @@ public class SwipeFragment extends Fragment {
 
     private int getAgeInYears(String birthdayStr) {
         if (birthdayStr == null || birthdayStr.trim().isEmpty()) return -1;
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
-        format.setLenient(false);
         try {
-            Date birthDate = format.parse(birthdayStr.trim());
-            if (birthDate == null) return -1;
-            Calendar birth = Calendar.getInstance();
-            birth.setTime(birthDate);
-            Calendar today = Calendar.getInstance();
-            if (birth.after(today)) return -1;
-            int years = today.get(Calendar.YEAR) - birth.get(Calendar.YEAR);
-            int months = today.get(Calendar.MONTH) - birth.get(Calendar.MONTH);
-            if (today.get(Calendar.DAY_OF_MONTH) < birth.get(Calendar.DAY_OF_MONTH)) {
-                months--;
-            }
-            if (months < 0) {
-                years--;
-            }
-            return Math.max(years, 0);
-        } catch (ParseException e) {
+            LocalDate birthDate = LocalDate.parse(birthdayStr.trim());
+            LocalDate today = LocalDate.now();
+            if (birthDate.isAfter(today)) return -1;
+            return Math.max(Period.between(birthDate, today).getYears(), 0);
+        } catch (DateTimeParseException e) {
             return -1;
         }
     }
@@ -609,9 +611,9 @@ public class SwipeFragment extends Fragment {
         if (pet == null) return "";
         int age = getAgeInYears(pet.getBirthday());
         if (age < 0) return "";
-        if (age < 1) return "до_года";
-        if (age <= 3) return "1_3_года";
-        if (age <= 7) return "4_7_лет";
+        if (age < AGE_GROUP_FIRST_YEAR) return "до_года";
+        if (age <= AGE_GROUP_THREE_YEARS) return "1_3_года";
+        if (age <= AGE_GROUP_SEVEN_YEARS) return "4_7_лет";
         return "8_лет_и_старше";
     }
 
@@ -718,14 +720,14 @@ public class SwipeFragment extends Fragment {
     }
 
     private String[] getBreedOptions() {
-        LinkedHashSet<String> breeds = new LinkedHashSet<>();
+        Set<String> breeds = new LinkedHashSet<>();
         for (Pet pet : allPets) {
             if (pet.getBreed() != null && !pet.getBreed().trim().isEmpty()) {
                 breeds.add(pet.getBreed().trim());
             }
         }
         List<String> options = new ArrayList<>();
-        options.add("Любая");
+        options.add(FILTER_ANY_FEMININE);
         options.addAll(breeds);
         return options.toArray(new String[0]);
     }
@@ -742,25 +744,29 @@ public class SwipeFragment extends Fragment {
     }
 
     private boolean matchesSwipeFilters(Pet pet) {
-        if (!"Любой".equals(selectedType) && !matchesType(pet, selectedType)) return false;
+        if (!FILTER_ANY.equals(selectedType) && !matchesType(pet, selectedType)) return false;
 
         String sex = pet.getSex() == null ? "" : safeLower(pet.getSex().getSexName());
         if ("Мальчик".equals(selectedSex)
-                && !(sex.contains("маль") || sex.contains("male") || sex.equals("m"))) return false;
+                && !(sex.contains("маль") || sex.contains("male") || "m".equals(sex))) {
+            return false;
+        }
         if ("Девочка".equals(selectedSex)
                 && !(sex.contains("дев")
                         || sex.contains("жен")
                         || sex.contains("female")
-                        || sex.equals("f"))) return false;
+                        || "f".equals(sex))) {
+            return false;
+        }
 
-        if (!"Любой".equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
+        if (!FILTER_ANY.equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
 
-        if (!"Любая".equals(selectedBreed)) {
+        if (!FILTER_ANY_FEMININE.equals(selectedBreed)) {
             if (pet.getBreed() == null || !selectedBreed.equalsIgnoreCase(pet.getBreed().trim()))
                 return false;
         }
 
-        if (!"Любая".equals(selectedActivity)) {
+        if (!FILTER_ANY_FEMININE.equals(selectedActivity)) {
             String activity = safeLower(pet.getActivityLevel());
             if (!activity.contains(safeLower(selectedActivity))) return false;
         }
@@ -769,8 +775,8 @@ public class SwipeFragment extends Fragment {
 
     private boolean matchesType(Pet pet, String filter) {
         String type = pet.getType() == null ? "" : safeLower(pet.getType().getTypeName());
-        if ("Кошки".equals(filter)) return type.contains("кош") || type.contains("cat");
-        if ("Собаки".equals(filter)) return type.contains("соб") || type.contains("dog");
+        if (FILTER_CATS.equals(filter)) return type.contains("кош") || type.contains("cat");
+        if (FILTER_DOGS.equals(filter)) return type.contains("соб") || type.contains("dog");
         return true;
     }
 
@@ -822,7 +828,8 @@ public class SwipeFragment extends Fragment {
 
     private void displayPet(Pet pet) {
         // Карточку показываем сразу: сетевой перевод не должен блокировать фотографии.
-        final int requestToken = ++displayRequestToken;
+        displayRequestToken++;
+        final int requestToken = displayRequestToken;
         // После свайпа карточка уезжает за экран. Перед показом следующей
         // обязательно возвращаем View в исходное положение.
         petCardView.animate().cancel();
@@ -1011,7 +1018,6 @@ public class SwipeFragment extends Fragment {
                 case MotionEvent.ACTION_DOWN:
                     longPressTriggered = false;
                     dX = v.getX() - event.getRawX();
-                    dY = v.getY() - event.getRawY();
                     startX = event.getRawX();
                     startY = event.getRawY();
 
