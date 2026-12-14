@@ -3,7 +3,6 @@ package com.example.pawinder_11.ui.main;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,11 +14,10 @@ import com.example.pawinder_11.ui.favorites.FavoritesFragment;
 import com.example.pawinder_11.ui.feed.FeedFragment;
 import com.example.pawinder_11.ui.swipe.SwipeFragment;
 import com.example.pawinder_11.utils.AppInfo;
-import com.example.pawinder_11.utils.LanguageManager;
 import com.example.pawinder_11.utils.ReglamentReader;
 import com.example.pawinder_11.utils.SessionManager;
+import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -54,49 +52,10 @@ public class MainActivity extends AppCompatActivity {
 
         bottomNavigation = findViewById(R.id.bottom_navigation);
 
-        // Кнопка выбора языка в правом верхнем углу
-        TextView btnLanguage = findViewById(R.id.btnLanguage);
-        if (btnLanguage != null) {
-            // Инициализируем язык из SharedPreferences
-            String currentLang = LanguageManager.getLanguage(this);
-            btnLanguage.setText(currentLang.toUpperCase(Locale.ROOT));
+        // Нижняя навигация переводится в соответствии с выбранным языком.
+        // Кнопка смены языка находится только в карточке профиля.
+        UiText.applyMenu(this, bottomNavigation.getMenu());
 
-            btnLanguage.setOnClickListener(v -> {
-                String[] languages = {"Русский  ·  RU", "English  ·  EN"};
-                AlertDialog languageDialog =
-                        new AlertDialog.Builder(this)
-                                .setTitle("Выберите язык")
-                                .setItems(
-                                        languages,
-                                        (dialog, which) -> {
-                                            String selectedLang = which == 0 ? "ru" : "en";
-                                            LanguageManager.setLanguage(this, selectedLang);
-                                            btnLanguage.setText(
-                                                    selectedLang.toUpperCase(Locale.ROOT));
-
-                                            Fragment currentFragment =
-                                                    getSupportFragmentManager()
-                                                            .findFragmentById(
-                                                                    R.id.fragment_container);
-                                            if (currentFragment instanceof SwipeFragment) {
-                                                ((SwipeFragment) currentFragment).refreshLanguage();
-                                            } else if (currentFragment instanceof FeedFragment) {
-                                                ((FeedFragment) currentFragment).refreshLanguage();
-                                            } else if (currentFragment
-                                                    instanceof FavoritesFragment) {
-                                                ((FavoritesFragment) currentFragment)
-                                                        .refreshLanguage();
-                                            }
-                                        })
-                                .create();
-                languageDialog.show();
-                if (languageDialog.getWindow() != null) {
-                    languageDialog
-                            .getWindow()
-                            .setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
-                }
-            });
-        }
         // При запуске открываем Ленту
         openFragment(new FeedFragment());
         bottomNavigation.setSelectedItemId(R.id.nav_feed);
@@ -155,6 +114,17 @@ public class MainActivity extends AppCompatActivity {
                                 }
                             }
                         });
+    }
+
+    /**
+     * Вызывается из профиля после смены языка: обновляет всё, что принадлежит самой Activity
+     * (нижняя навигация). Остальные экраны создаются заново при переходе по вкладкам и сами читают
+     * выбранный язык.
+     */
+    public void onLanguageChanged() {
+        if (bottomNavigation != null) {
+            UiText.applyMenu(this, bottomNavigation.getMenu());
+        }
     }
 
     private void openFragment(Fragment fragment) {

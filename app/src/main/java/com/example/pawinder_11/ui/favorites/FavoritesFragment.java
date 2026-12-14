@@ -17,6 +17,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
 import com.example.pawinder_11.R;
@@ -29,10 +30,13 @@ import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.model.Profile;
 import com.example.pawinder_11.model.ProfileUpdateRequest;
 import com.example.pawinder_11.ui.auth.LoginActivity;
+import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
+import com.example.pawinder_11.utils.LanguageManager;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
+import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -76,10 +80,54 @@ public class FavoritesFragment extends Fragment {
         super(R.layout.fragment_favorites);
     }
 
+    private String tr(String ru) {
+        return UiText.t(getContext(), ru);
+    }
+
+    /** Перерисовывает весь экран профиля на выбранном языке. */
     public void refreshLanguage() {
-        if (isAdded()) {
-            loadFavorites();
+        if (!isAdded() || getView() == null) return;
+        UiText.apply(requireContext(), getView());
+        updateLanguageButton();
+        if (profile != null) {
+            bindProfile();
+        } else {
+            showProfileLoadingState();
         }
+        loadFavorites();
+    }
+
+    private void updateLanguageButton() {
+        TextView btnLanguage = getView() == null ? null : getView().findViewById(R.id.btnLanguage);
+        if (btnLanguage != null) {
+            btnLanguage.setText(
+                    LanguageManager.getLanguage(requireContext()).toUpperCase(Locale.ROOT));
+        }
+    }
+
+    private void setupLanguageButton(View root) {
+        TextView btnLanguage = root.findViewById(R.id.btnLanguage);
+        if (btnLanguage == null) return;
+        updateLanguageButton();
+        btnLanguage.setOnClickListener(v -> {
+            PopupMenu popup = new PopupMenu(requireContext(), v);
+            popup.getMenu().add("Русский (RU)");
+            popup.getMenu().add("English (EN)");
+            popup.setOnMenuItemClickListener(item -> {
+                String selectedLang = item.getTitle().toString().contains("RU") ? "ru" : "en";
+                if (selectedLang.equals(LanguageManager.getLanguage(requireContext()))) {
+                    return true;
+                }
+                LanguageManager.setLanguage(requireContext(), selectedLang);
+                // Нижняя навигация принадлежит Activity
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).onLanguageChanged();
+                }
+                refreshLanguage();
+                return true;
+            });
+            popup.show();
+        });
     }
 
     @Override
@@ -105,6 +153,9 @@ public class FavoritesFragment extends Fragment {
         tvCity = view.findViewById(R.id.tvCity);
 
         tvNickname.setText(SessionManager.getNickname(requireContext()));
+
+        UiText.apply(requireContext(), view);
+        setupLanguageButton(view);
 
         showProfileLoadingState();
         loadProfile();
@@ -147,7 +198,7 @@ public class FavoritesFragment extends Fragment {
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
-        showFavoritesMessage(MSG_LOADING);
+        showFavoritesMessage(tr(MSG_LOADING));
         ApiClient.getApi()
                 .getFavorites(userId)
                 .enqueue(
@@ -160,14 +211,16 @@ public class FavoritesFragment extends Fragment {
                                     renderFavorites(response.body());
                                 } else {
                                     showFavoritesMessage(
-                                            "Не удалось загрузить избранное: " + response.code());
+                                            tr("Не удалось загрузить избранное")
+                                                    + ": "
+                                                    + response.code());
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<List<Pet>> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showFavoritesMessage(MSG_NO_CONNECTION);
+                                showFavoritesMessage(tr(MSG_NO_CONNECTION));
                             }
                         });
     }
@@ -175,7 +228,7 @@ public class FavoritesFragment extends Fragment {
     private void renderFavorites(List<Pet> favorites) {
         favoritesList.removeAllViews();
         if (favorites.isEmpty()) {
-            showFavoritesMessage("Пока ничего нет. Свайпните вправо, чтобы добавить питомца.");
+            showFavoritesMessage(tr("Пока ничего нет. Свайпните вправо, чтобы добавить питомца."));
             return;
         }
 
@@ -237,7 +290,8 @@ public class FavoritesFragment extends Fragment {
                                 if (response.isSuccessful()) {
                                     loadFavorites();
                                 } else {
-                                    showErrorToast("Не удалось удалить: " + response.code());
+                                    showErrorToast(
+                                            tr("Не удалось удалить") + ": " + response.code());
                                 }
                             }
 
@@ -261,10 +315,10 @@ public class FavoritesFragment extends Fragment {
     // ---------- Профиль ----------
 
     private void showProfileLoadingState() {
-        tvName.setText(MSG_LOADING);
+        tvName.setText(tr(MSG_LOADING));
         tvSurname.setText("");
-        tvEmail.setText(MSG_LOADING);
-        tvCountry.setText(MSG_LOADING);
+        tvEmail.setText(tr(MSG_LOADING));
+        tvCountry.setText(tr(MSG_LOADING));
         tvCity.setText("");
     }
 
@@ -293,16 +347,18 @@ public class FavoritesFragment extends Fragment {
                                     profile = response.body();
                                     bindProfile();
                                 } else {
-                                    showProfileErrorState("Не удалось загрузить");
+                                    showProfileErrorState(tr("Не удалось загрузить"));
                                     showErrorToast(
-                                            "Не удалось загрузить профиль: " + response.code());
+                                            tr("Не удалось загрузить профиль")
+                                                    + ": "
+                                                    + response.code());
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
                                 if (!isAdded()) return;
-                                showProfileErrorState(MSG_NO_CONNECTION);
+                                showProfileErrorState(tr(MSG_NO_CONNECTION));
                                 showErrorToast(MSG_NO_CONNECTION);
                             }
                         });
@@ -333,28 +389,81 @@ public class FavoritesFragment extends Fragment {
             tvName.setText(surname);
             tvSurname.setText("");
         } else {
-            tvName.setText("Не указано");
+            tvName.setText(tr("Не указано"));
             tvSurname.setText("");
         }
 
-        tvEmail.setText(orDefault(profile.getEmail(), "Не указана"));
+        tvEmail.setText(orDefault(profile.getEmail(), tr("Не указана")));
 
-        String country = profile.getCountry();
-        String city = profile.getCity();
+        bindLocation(profile.getCountry(), profile.getCity());
+    }
+
+    /** Страна и город приходят с сервера на одном языке — переводим их под язык интерфейса. */
+    private void bindLocation(String country, String city) {
         boolean hasCountry = country != null && !country.trim().isEmpty();
         boolean hasCity = city != null && !city.trim().isEmpty();
 
-        if (hasCountry && hasCity) {
-            tvCountry.setText(getString(R.string.country_with_separator, country));
-            tvCity.setText(city);
-        } else if (hasCountry) {
-            tvCountry.setText(country);
+        if (!hasCountry && !hasCity) {
+            tvCountry.setText(tr("Не указано"));
             tvCity.setText("");
-        } else if (hasCity) {
-            tvCountry.setText(city);
-            tvCity.setText("");
+            return;
+        }
+
+        showLocation(hasCountry ? country : city, hasCountry && hasCity ? city : null);
+
+        if (hasCountry) {
+            TranslationManager.translateText(
+                    requireContext(),
+                    country,
+                    new TranslationManager.TranslationCallback() {
+                        @Override
+                        public void onSuccess(String translatedCountry) {
+                            if (!isAdded() || profile == null) return;
+                            if (hasCity) {
+                                TranslationManager.translateText(
+                                        requireContext(),
+                                        city,
+                                        new TranslationManager.TranslationCallback() {
+                                            @Override
+                                            public void onSuccess(String translatedCity) {
+                                                if (isAdded()) {
+                                                    showLocation(translatedCountry, translatedCity);
+                                                }
+                                            }
+
+                                            @Override
+                                            public void onError(Throwable t) {}
+                                        });
+                            } else {
+                                showLocation(translatedCountry, null);
+                            }
+                        }
+
+                        @Override
+                        public void onError(Throwable t) {}
+                    });
         } else {
-            tvCountry.setText("Не указано");
+            TranslationManager.translateText(
+                    requireContext(),
+                    city,
+                    new TranslationManager.TranslationCallback() {
+                        @Override
+                        public void onSuccess(String translatedCity) {
+                            if (isAdded()) showLocation(translatedCity, null);
+                        }
+
+                        @Override
+                        public void onError(Throwable t) {}
+                    });
+        }
+    }
+
+    private void showLocation(String first, String second) {
+        if (second != null) {
+            tvCountry.setText(getString(R.string.country_with_separator, first));
+            tvCity.setText(second);
+        } else {
+            tvCountry.setText(first);
             tvCity.setText("");
         }
     }
@@ -439,7 +548,7 @@ public class FavoritesFragment extends Fragment {
                                 if (response.isSuccessful() && response.body() != null) {
                                     countries.addAll(response.body());
                                     List<String> names = new ArrayList<>();
-                                    names.add("— страна не выбрана —");
+                                    names.add(tr("— страна не выбрана —"));
                                     int selection = 0;
                                     for (int i = 0; i < countries.size(); i++) {
                                         names.add(countries.get(i).getCountry());
@@ -473,10 +582,10 @@ public class FavoritesFragment extends Fragment {
 
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Редактировать профиль")
+                        .setTitle(tr("Редактировать профиль"))
                         .setView(dialogView)
-                        .setPositiveButton("Сохранить", null)
-                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton(tr("Сохранить"), null)
+                        .setNegativeButton(tr("Отмена"), null)
                         .create();
 
         dialog.show();
@@ -484,6 +593,7 @@ public class FavoritesFragment extends Fragment {
             dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
         }
         styleDialogButtons(dialog);
+        UiText.apply(requireContext(), dialogView);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
@@ -525,7 +635,7 @@ public class FavoritesFragment extends Fragment {
 
     private void bindCities(Spinner spinner, List<City> cities, Integer selectedId) {
         List<String> names = new ArrayList<>();
-        names.add("— город не выбран —");
+        names.add(tr("— город не выбран —"));
         int selection = 0;
         for (int i = 0; i < cities.size(); i++) {
             names.add(cities.get(i).getCity());
@@ -558,7 +668,7 @@ public class FavoritesFragment extends Fragment {
                                 } else if (response.code() == HTTP_BAD_REQUEST) {
                                     showErrorToast("Проверьте введённые данные");
                                 } else {
-                                    showErrorToast("Ошибка сервера: " + response.code());
+                                    showErrorToast(tr("Ошибка сервера") + ": " + response.code());
                                 }
                             }
 
@@ -668,7 +778,7 @@ public class FavoritesFragment extends Fragment {
 
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Выберите аватар")
+                        .setTitle(tr("Выберите аватар"))
                         .setView(scroll)
                         .create();
 

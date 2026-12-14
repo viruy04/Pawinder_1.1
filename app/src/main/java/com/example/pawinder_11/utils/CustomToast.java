@@ -22,8 +22,9 @@ public class CustomToast {
         show(context, text, R.drawable.sms);
     }
 
-    public static void show(Context context, String text, int avatarResId) {
+    public static void show(Context context, String rawText, int avatarResId) {
         if (context == null) return;
+        String text = UiText.t(context, rawText);
         try {
             View layout =
                     LayoutInflater.from(context)

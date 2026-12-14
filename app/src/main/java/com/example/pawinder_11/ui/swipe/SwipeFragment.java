@@ -43,6 +43,7 @@ import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
+import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.button.MaterialButton;
 import java.time.LocalDate;
 import java.time.Period;
@@ -131,6 +132,8 @@ public class SwipeFragment extends Fragment {
 
     // Обновление языка для текущей карточки без сброса позиции
     public void refreshLanguage() {
+        if (getView() != null) UiText.apply(requireContext(), getView());
+        updateSmartButton();
         if (petList != null && !petList.isEmpty() && currentIndex < petList.size()) {
             displayPet(petList.get(currentIndex));
         }
@@ -155,6 +158,7 @@ public class SwipeFragment extends Fragment {
         smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
         smartModeEnabled = smartPrefs.getBoolean(userKey(SMART_ENABLED_KEY), false);
         restoreSwipeFilters();
+        UiText.apply(requireContext(), view);
         updateSmartButton();
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
         btnSmartMode.setOnClickListener(v -> showSmartModeDialog());
@@ -488,7 +492,8 @@ public class SwipeFragment extends Fragment {
                         form,
                         "Активность",
                         new String[] {FILTER_ANY_FEMININE, "Низкая", "Умеренная", "Высокая"},
-                        selectedActivity);
+                        selectedActivity,
+                        false);
 
         ScrollView scrollView = new ScrollView(requireContext());
         scrollView.setFillViewport(true);
@@ -496,11 +501,11 @@ public class SwipeFragment extends Fragment {
 
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Фильтры питомцев")
+                        .setTitle(tr("Фильтры питомцев"))
                         .setView(scrollView)
-                        .setNegativeButton("Отмена", null)
-                        .setNeutralButton("Сбросить", null)
-                        .setPositiveButton("Применить", null)
+                        .setNegativeButton(tr("Отмена"), null)
+                        .setNeutralButton(tr("Сбросить"), null)
+                        .setPositiveButton(tr("Применить"), null)
                         .create();
 
         dialog.setOnShowListener(ignored -> {
@@ -543,7 +548,7 @@ public class SwipeFragment extends Fragment {
         content.setPadding(dpToPx(22), dpToPx(8), dpToPx(22), dpToPx(8));
 
         CheckBox enabled = new CheckBox(requireContext());
-        enabled.setText("Использовать умный подбор");
+        enabled.setText(tr("Использовать умный подбор"));
         enabled.setTextSize(16);
         enabled.setChecked(smartModeEnabled);
         enabled.setButtonTintList(
@@ -552,7 +557,8 @@ public class SwipeFragment extends Fragment {
 
         TextView explanation = new TextView(requireContext());
         explanation.setText(
-                "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима.");
+                tr(
+                        "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима."));
         explanation.setTextSize(14);
         explanation.setTextColor(Color.DKGRAY);
         LinearLayout.LayoutParams explanationParams =
@@ -563,11 +569,11 @@ public class SwipeFragment extends Fragment {
 
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Умный подбор")
+                        .setTitle(tr("Умный подбор"))
                         .setView(content)
-                        .setNegativeButton("Закрыть", null)
-                        .setNeutralButton("Сбросить прогресс", null)
-                        .setPositiveButton("Сохранить", null)
+                        .setNegativeButton(tr("Закрыть"), null)
+                        .setNeutralButton(tr("Сбросить прогресс"), null)
+                        .setPositiveButton(tr("Сохранить"), null)
                         .create();
 
         dialog.setOnShowListener(ignored -> {
@@ -589,19 +595,21 @@ public class SwipeFragment extends Fragment {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                     .setOnClickListener(v ->
                             new AlertDialog.Builder(requireContext())
-                                    .setTitle("Сбросить обучение?")
+                                    .setTitle(tr("Сбросить обучение?"))
                                     .setMessage(
-                                            "История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений.")
-                                    .setNegativeButton("Отмена", null)
+                                            tr(
+                                                    "История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений."))
+                                    .setNegativeButton(tr("Отмена"), null)
                                     .setPositiveButton(
-                                            "Сбросить",
+                                            tr("Сбросить"),
                                             (d, which) -> {
                                                 resetSmartProgress();
                                                 applySwipeFilters();
                                                 if (isAdded())
                                                     Toast.makeText(
                                                                     requireContext(),
-                                                                    "Прогресс умного подбора сброшен",
+                                                                    tr(
+                                                                            "Прогресс умного подбора сброшен"),
                                                                     Toast.LENGTH_SHORT)
                                                             .show();
                                             })
@@ -614,8 +622,12 @@ public class SwipeFragment extends Fragment {
         if (btnSmartMode == null) return;
         if (btnSmartMode instanceof MaterialButton) {
             ((MaterialButton) btnSmartMode)
-                    .setText(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл.");
+                    .setText(tr(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл."));
         }
+    }
+
+    private String tr(String ru) {
+        return UiText.t(getContext(), ru);
     }
 
     private String userKey(String suffix) {
@@ -907,7 +919,7 @@ public class SwipeFragment extends Fragment {
     private FilterDropdown addFilterSpinner(
             LinearLayout parent, String label, String[] options, String selected) {
         TextView title = new TextView(requireContext());
-        title.setText(label);
+        title.setText(tr(label));
         title.setTextSize(14);
         title.setTextColor(Color.parseColor("#2B1D10"));
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1019,7 +1031,7 @@ public class SwipeFragment extends Fragment {
             petCardView.setVisibility(View.GONE);
             View buttons = contentContainer.findViewById(R.id.buttonsLayout);
             if (buttons != null) buttons.setVisibility(View.GONE);
-            tvSwipeEmpty.setText("Питомцы закончились или не подходят под фильтры.");
+            tvSwipeEmpty.setText(tr("Питомцы закончились или не подходят под фильтры."));
             tvSwipeEmpty.setVisibility(View.VISIBLE);
             if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.VISIBLE);
             return;

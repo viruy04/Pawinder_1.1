@@ -11,6 +11,7 @@ import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.CustomToast;
+import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -51,6 +52,7 @@ public class FeedFragment extends Fragment {
 
         super.onViewCreated(view, savedInstanceState);
 
+        UiText.apply(requireContext(), view);
         viewPagerFeed = view.findViewById(R.id.viewPagerFeed);
         progressBarFeed = view.findViewById(R.id.progressBarFeed);
 
