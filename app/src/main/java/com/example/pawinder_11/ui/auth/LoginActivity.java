@@ -12,6 +12,7 @@ import com.example.pawinder_11.model.User;
 import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
+import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.button.MaterialButton;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -30,6 +31,7 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.login);
+        UiText.apply(this, findViewById(android.R.id.content));
 
         etLogin = findViewById(R.id.etLogin);
         etPassword = findViewById(R.id.etPassword);
@@ -47,11 +49,11 @@ public class LoginActivity extends AppCompatActivity {
         String password = etPassword.getText().toString();
 
         if (nickname.isEmpty()) {
-            etLogin.setError("Введите логин");
+            etLogin.setError(UiText.t(this, "Введите логин"));
             return;
         }
         if (password.isEmpty()) {
-            etPassword.setError("Введите пароль");
+            etPassword.setError(UiText.t(this, "Введите пароль"));
             return;
         }
 
