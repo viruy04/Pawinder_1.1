@@ -779,7 +779,7 @@ public class SwipeFragment extends Fragment {
 
         FilterDropdown(String[] options, String selected) {
             super(requireContext());
-            this.options = options;
+            this.options = options != null ? options.clone() : null;
             this.selectedValue = selected;
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
