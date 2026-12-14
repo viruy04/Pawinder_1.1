@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/pw_background">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="300dp">
+
+                <ImageView
+                    android:id="@+id/ivPetDetailsPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Фотография питомца"
+                    android:scaleType="centerCrop" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/bg_feed_gradient" />
+
+                <TextView
+                    android:id="@+id/btnPetDetailsBack"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_margin="16dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textColor="@android:color/white"
+                    android:textSize="42sp"
+                    android:contentDescription="Назад" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <TextView
+                        android:id="@+id/tvPetDetailsName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Имя питомца"
+                        android:textColor="@android:color/white"
+                        android:textSize="30sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPetDetailsSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@android:color/white"
+                        android:textSize="16sp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <ProgressBar
+                android:id="@+id/progressPetDetails"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_margin="16dp"
+                android:indeterminateTint="@color/pw_header_brown" />
+
+            <TextView
+                android:id="@+id/tvPetDetailsError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="20dp"
+                android:textColor="@color/pw_text_dark"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/tvPetDetailsType"
+                        style="@style/PetInfoChip"
+                        android:text="Кошка" />
+                    <TextView
+                        android:id="@+id/tvPetDetailsSex"
+                        style="@style/PetInfoChip"
+                        android:text="Пол" />
+                    <TextView
+                        android:id="@+id/tvPetDetailsAge"
+                        style="@style/PetInfoChip"
+                        android:text="Возраст" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/PetSectionTitle"
+                    android:text="О питомце" />
+                <TextView
+                    android:id="@+id/tvPetDetailsDescription"
+                    style="@style/PetBodyText"
+                    android:text="Описание" />
+
+                <TextView
+                    style="@style/PetSectionTitle"
+                    android:text="Привычки" />
+                <TextView
+                    android:id="@+id/tvPetDetailsHabits"
+                    style="@style/PetBodyText"
+                    android:text="Привычки питомца" />
+
+                <TextView
+                    style="@style/PetSectionTitle"
+                    android:text="Характер" />
+                <TextView
+                    android:id="@+id/tvPetDetailsTemperament"
+                    style="@style/PetBodyText"
+                    android:text="Темперамент" />
+
+                <TextView
+                    style="@style/PetSectionTitle"
+                    android:text="Активность" />
+                <TextView
+                    android:id="@+id/tvPetDetailsActivity"
+                    style="@style/PetBodyText"
+                    android:text="Уровень активности" />
+
+                <TextView
+                    style="@style/PetSectionTitle"
+                    android:text="Дата рождения" />
+                <TextView
+                    android:id="@+id/tvPetDetailsBirthday"
+                    style="@style/PetBodyText"
+                    android:text="Дата рождения" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
