@@ -10,6 +10,7 @@ public class SessionManager {
     private static final String PREFS_NAME = "session";
     private static final String KEY_USER_ID = "userId";
     private static final String KEY_NICKNAME = "nickname";
+    private static final String KEY_AVATAR_ID = "avatarId";
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -20,6 +21,17 @@ public class SessionManager {
                 .putInt(KEY_USER_ID, user.getId())
                 .putString(KEY_NICKNAME, user.getNickname())
                 .apply();
+    }
+
+    public static void saveAvatarId(Context c, int avatarId) {
+        if (c != null) {
+            prefs(c).edit().putInt(KEY_AVATAR_ID, avatarId).apply();
+        }
+    }
+
+    public static int getAvatarId(Context c) {
+        if (c == null) return -1;
+        return prefs(c).getInt(KEY_AVATAR_ID, -1);
     }
 
     public static int getUserId(Context c) {

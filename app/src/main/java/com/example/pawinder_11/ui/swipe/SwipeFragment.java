@@ -1,8 +1,13 @@
 package com.example.pawinder_11.ui.swipe;
 
 import android.annotation.SuppressLint;
+import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,23 +16,47 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
+import com.google.android.material.button.MaterialButton;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -36,6 +65,19 @@ public class SwipeFragment extends Fragment {
 
     private static final int TAP_SLOP_PX = 15;
     private static final int SWIPE_THRESHOLD_PX = 250;
+    private static final int PETS_PAGE_SIZE = 100;
+    private static final int MAX_PET_PAGES = 100;
+    private static final int AGE_GROUP_FIRST_YEAR = 1;
+    private static final int AGE_GROUP_THREE_YEARS = 3;
+    private static final int AGE_GROUP_SEVEN_YEARS = 7;
+    private static final String FILTER_ANY = "Любой";
+    private static final String FILTER_ANY_FEMININE = "Любая";
+    private static final String FILTER_CATS = "Кошки";
+    private static final String FILTER_DOGS = "Собаки";
+    private static final String SMART_ENABLED_KEY = "enabled";
+    private static final String SWIPE_SEEN_IDS_KEY = "swipe_seen_ids";
+    private static final String SWIPE_LIKED_IDS_KEY = "swipe_liked_ids";
+    private static final String SWIPE_PAGING_LOG_TAG = "SWIPE_PAGING";
 
     private View progressBar;
     private View contentContainer;
@@ -48,10 +90,32 @@ public class SwipeFragment extends Fragment {
     private View btnDislike;
     private View btnLike;
 
+    // allPets хранит полный ответ сервера, petList — только результат фильтрации.
+    private List<Pet> allPets = new ArrayList<>();
     private List<Pet> petList = new ArrayList<>();
     private int currentIndex = 0;
+    private int displayRequestToken = 0;
+    private boolean isSwiping = false;
+
+    private View btnSwipeFilters;
+    private View btnSmartMode;
+    private TextView tvSwipeEmpty;
+    private View btnRestartSwipes;
+
+    // Настройки и история умного подбора хранятся отдельно для каждого пользователя.
+    private static final String SMART_PREFS = "smart_pet_recommendations";
+    private boolean smartModeEnabled = false;
+    private SharedPreferences smartPrefs;
+    private int currentUserId = -1;
+
+    private String selectedType = FILTER_ANY;
+    private String selectedSex = FILTER_ANY;
+    private String selectedAge = FILTER_ANY;
+    private String selectedBreed = FILTER_ANY_FEMININE;
+    private String selectedActivity = FILTER_ANY_FEMININE;
 
     private String currentPhotoUrl = ""; // Для хранения текущей ссылки на фото
+    private boolean longPressTriggered = false;
 
     // Переменные для свайпа
     private float dX;
@@ -80,6 +144,24 @@ public class SwipeFragment extends Fragment {
         ivPetPhoto = view.findViewById(R.id.ivPetPhoto);
         tvPetName = view.findViewById(R.id.tvPetName);
         tvPetDescription = view.findViewById(R.id.tvPetDescription);
+        btnSwipeFilters = view.findViewById(R.id.btnSwipeFilters);
+        btnSmartMode = view.findViewById(R.id.btnSmartMode);
+        tvSwipeEmpty = view.findViewById(R.id.tvSwipeEmpty);
+        btnRestartSwipes = view.findViewById(R.id.btnRestartSwipes);
+        currentUserId = SessionManager.getUserId(requireContext());
+        smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
+        smartModeEnabled = smartPrefs.getBoolean(userKey(SMART_ENABLED_KEY), false);
+        restoreSwipeFilters();
+        updateSmartButton();
+        btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
+        btnSmartMode.setOnClickListener(v -> showSmartModeDialog());
+        btnRestartSwipes.setOnClickListener(v -> {
+            if (smartPrefs != null) {
+                // Повторно показываем только пропущенных; лайкнутые остаются исключёнными.
+                smartPrefs.edit().remove(historyKey(SWIPE_SEEN_IDS_KEY)).apply();
+            }
+            applySwipeFilters();
+        });
 
         btnDislike = view.findViewById(R.id.btnDislike);
         btnLike = view.findViewById(R.id.btnLike);
@@ -96,135 +178,753 @@ public class SwipeFragment extends Fragment {
     }
 
     private void loadPetsFromApi() {
+        progressBar.setVisibility(View.VISIBLE);
+        contentContainer.setVisibility(View.GONE);
+        Map<String, Pet> collectedPets = new LinkedHashMap<>();
+        loadPetsPage(0, collectedPets);
+    }
+
+    /**
+     * GET /api/pets без параметров может вернуть только первую страницу (обычно 10 записей).
+     * Загружаем страницы через уже существующий метод getPets(page, size), пока сервер не вернёт
+     * пустую страницу или следующая страница не перестанет добавлять новые ID.
+     */
+    private void loadPetsPage(int page, Map<String, Pet> collectedPets) {
+        if (!isAdded()) return;
+        if (page >= MAX_PET_PAGES) {
+            finishLoadingPets(collectedPets);
+            Log.w(SWIPE_PAGING_LOG_TAG, "Достигнут защитный предел страниц: " + MAX_PET_PAGES);
+            return;
+        }
+
         ApiClient.getApi()
-                .getAllPets()
+                .getPets(page, PETS_PAGE_SIZE)
                 .enqueue(
                         new Callback<List<Pet>>() {
                             @Override
                             public void onResponse(
                                     Call<List<Pet>> call, Response<List<Pet>> response) {
-                                if (response.isSuccessful()
-                                        && response.body() != null
-                                        && !response.body().isEmpty()) {
-                                    petList = response.body();
-                                    currentIndex = 0;
+                                if (!isAdded()) return;
+                                if (!response.isSuccessful() || response.body() == null) {
+                                    Log.e(
+                                            SWIPE_PAGING_LOG_TAG,
+                                            "Ошибка страницы "
+                                                    + page
+                                                    + ": HTTP "
+                                                    + response.code());
+                                    finishLoadingPets(collectedPets);
+                                    return;
+                                }
 
-                                    preloadAllPetImages();
-                                    displayPet(petList.get(currentIndex));
-                                } else {
-                                    progressBar.setVisibility(View.GONE);
-                                    if (getContext() != null) {
-                                        CustomToast.showError(
-                                                requireContext(), "Список питомцев пуст");
+                                int before = collectedPets.size();
+                                for (Pet pet : response.body()) {
+                                    if (pet == null) continue;
+                                    String id = String.valueOf(pet.getId());
+                                    if (!"0".equals(id) && !"null".equals(id)) {
+                                        collectedPets.put(id, pet);
                                     }
+                                }
+                                int added = collectedPets.size() - before;
+                                Log.d(
+                                        SWIPE_PAGING_LOG_TAG,
+                                        "Страница "
+                                                + page
+                                                + ": получено "
+                                                + response.body().size()
+                                                + ", новых "
+                                                + added
+                                                + ", всего уникальных "
+                                                + collectedPets.size());
+
+                                // Если страница пуста или API повторило предыдущий набор, дальше
+                                // идти некуда.
+                                if (response.body().isEmpty() || added == 0) {
+                                    finishLoadingPets(collectedPets);
+                                } else {
+                                    loadPetsPage(page + 1, collectedPets);
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<List<Pet>> call, Throwable t) {
-                                progressBar.setVisibility(View.GONE);
-                                Log.e("API_ERROR", "Ошибка сети", t);
-                                if (getContext() != null) {
-                                    CustomToast.showError(
-                                            requireContext(), "Ошибка сети: " + t.getMessage());
-                                }
+                                Log.e(
+                                        SWIPE_PAGING_LOG_TAG,
+                                        "Не удалось загрузить страницу " + page,
+                                        t);
+                                if (isAdded()) finishLoadingPets(collectedPets);
                             }
                         });
     }
 
-    private void preloadAllPetImages() {
-        if (petList == null || getContext() == null) return;
-
-        for (Pet p : petList) {
-            String url = p.getPhotoUrl();
-            if (url != null && !url.trim().isEmpty()) {
-                if (url.startsWith("/")) {
-                    url = "https://pawinder-server.onrender.com/" + url;
-                }
-                Glide.with(requireContext())
-                        .load(url)
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .centerCrop()
-                        .preload();
+    private void finishLoadingPets(Map<String, Pet> collectedPets) {
+        if (!isAdded()) return;
+        allPets = new ArrayList<>(collectedPets.values());
+        Log.i(SWIPE_PAGING_LOG_TAG, "Всего загружено уникальных питомцев: " + allPets.size());
+        if (allPets.isEmpty()) {
+            progressBar.setVisibility(View.GONE);
+            if (getContext() != null) {
+                CustomToast.showError(requireContext(), "Список питомцев пуст");
             }
+            return;
+        }
+        // Не запускаем загрузку всех 155+ фотографий одновременно:
+        // Glide загрузит фото текущей карточки по мере показа.
+        loadFavoriteIdsThenShow();
+    }
+
+    private String historyKey(String suffix) {
+        return "user_" + currentUserId + "_" + suffix;
+    }
+
+    private Set<String> readIdSet(String key) {
+        if (smartPrefs == null) return new HashSet<>();
+        return new HashSet<>(smartPrefs.getStringSet(historyKey(key), new HashSet<>()));
+    }
+
+    private void saveIdSet(String key, Set<String> ids) {
+        if (smartPrefs != null) {
+            smartPrefs.edit().putStringSet(historyKey(key), new HashSet<>(ids)).apply();
         }
     }
 
+    private boolean isAlreadySeenOrLiked(Pet pet) {
+        if (pet == null) return true;
+        String id = String.valueOf(pet.getId());
+        return readIdSet(SWIPE_SEEN_IDS_KEY).contains(id)
+                || readIdSet(SWIPE_LIKED_IDS_KEY).contains(id);
+    }
+
+    private void markCurrentPetSeen(boolean liked) {
+        if (petList == null || currentIndex < 0 || currentIndex >= petList.size()) return;
+        Pet pet = petList.get(currentIndex);
+        String id = String.valueOf(pet.getId());
+        Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
+        seen.add(id);
+        saveIdSet(SWIPE_SEEN_IDS_KEY, seen);
+        if (liked) {
+            Set<String> likedIds = readIdSet(SWIPE_LIKED_IDS_KEY);
+            likedIds.add(id);
+            saveIdSet(SWIPE_LIKED_IDS_KEY, likedIds);
+        }
+    }
+
+    /** Старые лайки из серверного избранного тоже исключаются из свайпов. */
+    private void loadFavoriteIdsThenShow() {
+        if (!isAdded() || currentUserId == -1) {
+            applySwipeFilters();
+            return;
+        }
+        ApiClient.getApi()
+                .getFavorites(currentUserId)
+                .enqueue(
+                        new Callback<List<Pet>>() {
+                            @Override
+                            public void onResponse(
+                                    Call<List<Pet>> call, Response<List<Pet>> response) {
+                                if (!isAdded()) return;
+                                if (response.isSuccessful() && response.body() != null) {
+                                    Set<String> liked = readIdSet(SWIPE_LIKED_IDS_KEY);
+                                    Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
+                                    for (Pet favorite : response.body()) {
+                                        String id = String.valueOf(favorite.getId());
+                                        liked.add(id);
+                                        seen.add(id);
+                                    }
+                                    saveIdSet(SWIPE_LIKED_IDS_KEY, liked);
+                                    saveIdSet(SWIPE_SEEN_IDS_KEY, seen);
+                                }
+                                applySwipeFilters();
+                            }
+
+                            @Override
+                            public void onFailure(Call<List<Pet>> call, Throwable t) {
+                                Log.w(
+                                        "SWIPE_HISTORY",
+                                        "Не удалось загрузить избранное; используется локальная история",
+                                        t);
+                                if (isAdded()) applySwipeFilters();
+                            }
+                        });
+    }
+
+    private void restoreSwipeFilters() {
+        if (smartPrefs == null) return;
+        selectedType = smartPrefs.getString(userKey("filter_type"), FILTER_ANY);
+        selectedSex = smartPrefs.getString(userKey("filter_sex"), FILTER_ANY);
+        selectedAge = smartPrefs.getString(userKey("filter_age"), FILTER_ANY);
+        selectedBreed = smartPrefs.getString(userKey("filter_breed"), FILTER_ANY_FEMININE);
+        selectedActivity = smartPrefs.getString(userKey("filter_activity"), FILTER_ANY_FEMININE);
+    }
+
+    private void saveSwipeFilters() {
+        if (smartPrefs == null) return;
+        smartPrefs
+                .edit()
+                .putString(userKey("filter_type"), selectedType)
+                .putString(userKey("filter_sex"), selectedSex)
+                .putString(userKey("filter_age"), selectedAge)
+                .putString(userKey("filter_breed"), selectedBreed)
+                .putString(userKey("filter_activity"), selectedActivity)
+                .apply();
+    }
+
+    private void styleDialogButtons(AlertDialog dialog) {
+        int brown = Color.parseColor("#8A5A2E");
+        int sage = Color.parseColor("#7FA089");
+        if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
+        }
+        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
+        }
+        if (dialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(sage);
+        }
+    }
+
+    private void showFiltersDialog() {
+        if (!isAdded()) return;
+
+        LinearLayout form = new LinearLayout(requireContext());
+        form.setOrientation(LinearLayout.VERTICAL);
+        int horizontal = dpToPx(20);
+        form.setPadding(horizontal, dpToPx(8), horizontal, dpToPx(4));
+
+        Spinner typeSpinner =
+                addFilterSpinner(
+                        form,
+                        "Вид животного",
+                        new String[] {FILTER_ANY, "Кошки", "Собаки"},
+                        selectedType);
+        Spinner sexSpinner =
+                addFilterSpinner(
+                        form, "Пол", new String[] {FILTER_ANY, "Мальчик", "Девочка"}, selectedSex);
+        Spinner ageSpinner =
+                addFilterSpinner(
+                        form,
+                        "Возраст",
+                        new String[] {
+                            FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                        },
+                        selectedAge);
+        Spinner breedSpinner = addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
+        Spinner activitySpinner =
+                addFilterSpinner(
+                        form,
+                        "Активность",
+                        new String[] {FILTER_ANY_FEMININE, "Низкая", "Умеренная", "Высокая"},
+                        selectedActivity);
+
+        ScrollView scrollView = new ScrollView(requireContext());
+        scrollView.setFillViewport(true);
+        scrollView.addView(form);
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Фильтры питомцев")
+                        .setView(scrollView)
+                        .setNegativeButton("Отмена", null)
+                        .setNeutralButton("Сбросить", null)
+                        .setPositiveButton("Применить", null)
+                        .create();
+
+        dialog.setOnShowListener(ignored -> {
+            styleDialogButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
+                        selectedType = typeSpinner.getSelectedItem().toString();
+                        selectedSex = sexSpinner.getSelectedItem().toString();
+                        selectedAge = ageSpinner.getSelectedItem().toString();
+                        selectedBreed = breedSpinner.getSelectedItem().toString();
+                        selectedActivity = activitySpinner.getSelectedItem().toString();
+                        saveSwipeFilters();
+                        applySwipeFilters();
+                        dialog.dismiss();
+                    });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                    .setOnClickListener(v -> {
+                        selectedType = FILTER_ANY;
+                        selectedSex = FILTER_ANY;
+                        selectedAge = FILTER_ANY;
+                        selectedBreed = FILTER_ANY_FEMININE;
+                        selectedActivity = FILTER_ANY_FEMININE;
+                        saveSwipeFilters();
+                        applySwipeFilters();
+                        dialog.dismiss();
+                    });
+        });
+        dialog.show();
+    }
+
+    private void showSmartModeDialog() {
+        if (!isAdded()) return;
+
+        LinearLayout content = new LinearLayout(requireContext());
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dpToPx(22), dpToPx(8), dpToPx(22), dpToPx(8));
+
+        CheckBox enabled = new CheckBox(requireContext());
+        enabled.setText("Использовать умный подбор");
+        enabled.setTextSize(16);
+        enabled.setChecked(smartModeEnabled);
+        content.addView(enabled);
+
+        TextView explanation = new TextView(requireContext());
+        explanation.setText(
+                "Подбор постепенно учитывает питомцев, которых вы лайкаете: вид, породу, размер собаки, активность и возраст. Прогресс сохраняется отдельно от фильтров и не пропадает при выключении режима.");
+        explanation.setTextSize(14);
+        explanation.setTextColor(Color.DKGRAY);
+        LinearLayout.LayoutParams explanationParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        explanationParams.topMargin = dpToPx(8);
+        content.addView(explanation, explanationParams);
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Умный подбор")
+                        .setView(content)
+                        .setNegativeButton("Закрыть", null)
+                        .setNeutralButton("Сбросить прогресс", null)
+                        .setPositiveButton("Сохранить", null)
+                        .create();
+
+        dialog.setOnShowListener(ignored -> {
+            styleDialogButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
+                        smartModeEnabled = enabled.isChecked();
+                        smartPrefs
+                                .edit()
+                                .putBoolean(userKey(SMART_ENABLED_KEY), smartModeEnabled)
+                                .apply();
+                        updateSmartButton();
+                        applySwipeFilters();
+                        dialog.dismiss();
+                    });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                    .setOnClickListener(v ->
+                            new AlertDialog.Builder(requireContext())
+                                    .setTitle("Сбросить обучение?")
+                                    .setMessage(
+                                            "История лайков для умного подбора будет очищена. Сам режим и установленные фильтры останутся без изменений.")
+                                    .setNegativeButton("Отмена", null)
+                                    .setPositiveButton(
+                                            "Сбросить",
+                                            (d, which) -> {
+                                                resetSmartProgress();
+                                                applySwipeFilters();
+                                                if (isAdded())
+                                                    Toast.makeText(
+                                                                    requireContext(),
+                                                                    "Прогресс умного подбора сброшен",
+                                                                    Toast.LENGTH_SHORT)
+                                                            .show();
+                                            })
+                                    .show());
+        });
+        dialog.show();
+    }
+
+    private void updateSmartButton() {
+        if (btnSmartMode == null) return;
+        if (btnSmartMode instanceof MaterialButton) {
+            ((MaterialButton) btnSmartMode)
+                    .setText(smartModeEnabled ? "Умный подбор: вкл." : "Умный подбор: выкл.");
+        }
+    }
+
+    private String userKey(String suffix) {
+        return "user_" + currentUserId + "_" + suffix;
+    }
+
+    private void resetSmartProgress() {
+        if (smartPrefs == null) return;
+        smartPrefs
+                .edit()
+                .remove(userKey("liked_pet_ids"))
+                .remove(userKey(SMART_ENABLED_KEY))
+                .putBoolean(userKey(SMART_ENABLED_KEY), smartModeEnabled)
+                .apply();
+        String prefix = userKey("count_");
+        SharedPreferences.Editor editor = smartPrefs.edit();
+        for (String key : smartPrefs.getAll().keySet()) {
+            if (key.startsWith(prefix)) editor.remove(key);
+        }
+        editor.apply();
+    }
+
+    private void recordLikePreference(Pet pet) {
+        if (smartPrefs == null || pet == null || currentUserId == -1) return;
+        String likedKey = userKey("liked_pet_ids");
+        Set<String> likedIds = new HashSet<>(smartPrefs.getStringSet(likedKey, new HashSet<>()));
+        String petId = String.valueOf(pet.getId());
+        if (!likedIds.add(petId)) return;
+
+        SharedPreferences.Editor editor = smartPrefs.edit();
+        editor.putStringSet(likedKey, likedIds);
+        incrementPreference(editor, "type", getPetType(pet));
+        incrementPreference(editor, "breed", normalized(pet.getBreed()));
+        incrementPreference(editor, "activity", normalized(pet.getActivityLevel()));
+        incrementPreference(editor, "age", getAgeGroup(pet));
+        if (isDog(pet)) incrementPreference(editor, "dog_size", getDogSize(pet));
+        editor.apply();
+    }
+
+    private void incrementPreference(
+            SharedPreferences.Editor editor, String category, String value) {
+        if (value == null || value.isEmpty()) return;
+        String key =
+                userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
+        int current = smartPrefs.getInt(key, 0);
+        editor.putInt(key, current + 1);
+    }
+
+    private String normalized(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String getPetType(Pet pet) {
+        return pet.getType() == null ? "" : normalized(pet.getType().getTypeName());
+    }
+
+    private boolean isDog(Pet pet) {
+        String type = getPetType(pet);
+        return type.contains("dog") || type.contains("соб");
+    }
+
+    private int getAgeInYears(String birthdayStr) {
+        if (birthdayStr == null || birthdayStr.trim().isEmpty()) return -1;
+        try {
+            LocalDate birthDate = LocalDate.parse(birthdayStr.trim());
+            LocalDate today = LocalDate.now();
+            if (birthDate.isAfter(today)) return -1;
+            return Math.max(Period.between(birthDate, today).getYears(), 0);
+        } catch (DateTimeParseException e) {
+            return -1;
+        }
+    }
+
+    private String getAgeGroup(Pet pet) {
+        if (pet == null) return "";
+        int age = getAgeInYears(pet.getBirthday());
+        if (age < 0) return "";
+        if (age < AGE_GROUP_FIRST_YEAR) return "до_года";
+        if (age <= AGE_GROUP_THREE_YEARS) return "1_3_года";
+        if (age <= AGE_GROUP_SEVEN_YEARS) return "4_7_лет";
+        return "8_лет_и_старше";
+    }
+
+    private String getDogSize(Pet pet) {
+        String breed = normalized(pet.getBreed());
+        String[] smallBreeds = {
+            "chihuahua",
+            "чихуахуа",
+            "yorkshire",
+            "йорк",
+            "pomeranian",
+            "померан",
+            "spitz",
+            "шпиц",
+            "toy",
+            "той-",
+            "той терьер",
+            "малый пудель",
+            "мальтезе",
+            "maltese",
+            "shih tzu",
+            "ши-тцу",
+            "ши тцу",
+            "pug",
+            "мопс",
+            "dachshund",
+            "такса",
+            "jack russell",
+            "джек рассел",
+            "французский бульдог",
+            "french bulldog"
+        };
+        for (String token : smallBreeds) {
+            if (breed.contains(token)) return "маленькая";
+        }
+        return "другая";
+    }
+
+    private double preferenceWeight(String category, String value) {
+        if (value == null || value.isEmpty()) return 0;
+        String key =
+                userKey("count_" + category + "_" + value.replaceAll("[^\\p{L}\\p{N}_-]", "_"));
+        return Math.log1p(smartPrefs.getInt(key, 0));
+    }
+
+    private double getSmartScore(Pet pet) {
+        if (!smartModeEnabled || smartPrefs == null) return 0;
+        double score = 5.0 * preferenceWeight("type", getPetType(pet));
+        score += 3.5 * preferenceWeight("breed", normalized(pet.getBreed()));
+        score += 1.8 * preferenceWeight("activity", normalized(pet.getActivityLevel()));
+        score += 1.2 * preferenceWeight("age", getAgeGroup(pet));
+        if (isDog(pet)) score += 3.0 * preferenceWeight("dog_size", getDogSize(pet));
+        return score;
+    }
+
+    private void sortBySmartPreferences(List<Pet> pets) {
+        if (!smartModeEnabled || pets == null || pets.size() < 2) return;
+
+        // Считываем настройки один раз на питомца, а не десятки раз из компаратора.
+        Map<Integer, Double> scores = new HashMap<>();
+        for (Pet pet : pets) {
+            if (pet != null) scores.put(pet.getId(), getSmartScore(pet));
+        }
+
+        // Перемешивание сохраняет разнообразие среди питомцев с одинаковым баллом.
+        Collections.shuffle(pets, new Random(System.currentTimeMillis()));
+        Collections.sort(
+                pets,
+                (left, right) ->
+                        Double.compare(
+                                scores.getOrDefault(right.getId(), 0.0),
+                                scores.getOrDefault(left.getId(), 0.0)));
+    }
+
+    private Spinner addFilterSpinner(
+            LinearLayout parent, String label, String[] options, String selected) {
+        TextView title = new TextView(requireContext());
+        title.setText(label);
+        title.setTextSize(14);
+        title.setTextColor(Color.BLACK);
+        LinearLayout.LayoutParams titleParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = dpToPx(10);
+        parent.addView(title, titleParams);
+
+        Spinner spinner = new Spinner(requireContext());
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, options);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        int selectedIndex = 0;
+        for (int i = 0; i < options.length; i++) {
+            if (options[i].equals(selected)) {
+                selectedIndex = i;
+                break;
+            }
+        }
+        spinner.setSelection(selectedIndex);
+        parent.addView(
+                spinner,
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48)));
+        return spinner;
+    }
+
+    private String[] getBreedOptions() {
+        Set<String> breeds = new LinkedHashSet<>();
+        for (Pet pet : allPets) {
+            if (pet.getBreed() != null && !pet.getBreed().trim().isEmpty()) {
+                breeds.add(pet.getBreed().trim());
+            }
+        }
+        List<String> options = new ArrayList<>();
+        options.add(FILTER_ANY_FEMININE);
+        options.addAll(breeds);
+        return options.toArray(new String[0]);
+    }
+
+    private void applySwipeFilters() {
+        List<Pet> filtered = new ArrayList<>();
+        for (Pet pet : allPets) {
+            if (!isAlreadySeenOrLiked(pet) && matchesSwipeFilters(pet)) filtered.add(pet);
+        }
+        sortBySmartPreferences(filtered);
+        petList = filtered;
+        currentIndex = 0;
+        showCurrentPetOrEmpty();
+    }
+
+    private boolean matchesSwipeFilters(Pet pet) {
+        if (!FILTER_ANY.equals(selectedType) && !matchesType(pet, selectedType)) return false;
+
+        String sex = pet.getSex() == null ? "" : safeLower(pet.getSex().getSexName());
+        if ("Мальчик".equals(selectedSex)
+                && !(sex.contains("маль") || sex.contains("male") || "m".equals(sex))) {
+            return false;
+        }
+        if ("Девочка".equals(selectedSex)
+                && !(sex.contains("дев")
+                        || sex.contains("жен")
+                        || sex.contains("female")
+                        || "f".equals(sex))) {
+            return false;
+        }
+
+        if (!FILTER_ANY.equals(selectedAge) && !matchesAge(pet, selectedAge)) return false;
+
+        if (!FILTER_ANY_FEMININE.equals(selectedBreed)) {
+            if (pet.getBreed() == null || !selectedBreed.equalsIgnoreCase(pet.getBreed().trim()))
+                return false;
+        }
+
+        if (!FILTER_ANY_FEMININE.equals(selectedActivity)) {
+            String activity = safeLower(pet.getActivityLevel());
+            if (!activity.contains(safeLower(selectedActivity))) return false;
+        }
+        return true;
+    }
+
+    private boolean matchesType(Pet pet, String filter) {
+        String type = pet.getType() == null ? "" : safeLower(pet.getType().getTypeName());
+        if (FILTER_CATS.equals(filter)) return type.contains("кош") || type.contains("cat");
+        if (FILTER_DOGS.equals(filter)) return type.contains("соб") || type.contains("dog");
+        return true;
+    }
+
+    private boolean matchesAge(Pet pet, String ageFilter) {
+        if (pet == null || pet.getBirthday() == null || pet.getBirthday().trim().isEmpty())
+            return false;
+        int years = getAgeInYears(pet.getBirthday());
+        if (years < 0) {
+            Log.w("SWIPE_FILTER", "Некорректная дата рождения: " + pet.getBirthday());
+            return false;
+        }
+        switch (ageFilter) {
+            case "До 1 года":
+                return years < 1;
+            case "1–3 года":
+                return years >= 1 && years <= 3;
+            case "4–7 лет":
+                return years >= 4 && years <= 7;
+            case "8 лет и старше":
+                return years >= 8;
+            default:
+                return true;
+        }
+    }
+
+    private String safeLower(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void showCurrentPetOrEmpty() {
+        if (petList == null || petList.isEmpty()) {
+            progressBar.setVisibility(View.GONE);
+            contentContainer.setVisibility(View.VISIBLE);
+            petCardView.setVisibility(View.GONE);
+            View buttons = contentContainer.findViewById(R.id.buttonsLayout);
+            if (buttons != null) buttons.setVisibility(View.GONE);
+            tvSwipeEmpty.setText("Питомцы закончились или не подходят под фильтры.");
+            tvSwipeEmpty.setVisibility(View.VISIBLE);
+            if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.VISIBLE);
+            return;
+        }
+        tvSwipeEmpty.setVisibility(View.GONE);
+        if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.GONE);
+        petCardView.setVisibility(View.VISIBLE);
+        View buttons = contentContainer.findViewById(R.id.buttonsLayout);
+        if (buttons != null) buttons.setVisibility(View.VISIBLE);
+        displayPet(petList.get(currentIndex));
+    }
+
     private void displayPet(Pet pet) {
-        // Держим прогресс-бар включенным, а карточку скрытой до завершения перевода
-        progressBar.setVisibility(View.VISIBLE);
-        contentContainer.setVisibility(View.INVISIBLE);
+        // Карточку показываем сразу: сетевой перевод не должен блокировать фотографии.
+        displayRequestToken++;
+        final int requestToken = displayRequestToken;
+        // После свайпа карточка уезжает за экран. Перед показом следующей
+        // обязательно возвращаем View в исходное положение.
+        petCardView.animate().cancel();
+        petCardView.setTranslationX(0f);
+        petCardView.setTranslationY(0f);
+        petCardView.setRotation(0f);
+        petCardView.setAlpha(1f);
+        progressBar.setVisibility(View.GONE);
+        contentContainer.setVisibility(View.VISIBLE);
+        tvPetName.setText(pet.getName() == null ? "" : pet.getName());
+        tvPetDescription.setText(pet.getDescription() == null ? "" : pet.getDescription());
+        petCardView.setAlpha(0f);
+        petCardView.animate().alpha(1f).setDuration(150).start();
 
-        final boolean[] nameDone = {false};
-        final boolean[] descDone = {false};
-
-        Runnable checkReady =
-                () -> {
-                    if (nameDone[0] && descDone[0]) {
-                        // Когда оба перевода готовы — прячем крутилку и показываем карточку
-                        progressBar.setVisibility(View.GONE);
-                        contentContainer.setVisibility(View.VISIBLE);
-                        petCardView.setAlpha(0f);
-                        petCardView.animate().alpha(1f).setDuration(150).start();
-                    }
-                };
-
-        // 1. Перевод имени через DeepL
-        // 1. Перевод имени через DeepL (передаем requireContext())
         TranslationManager.translateText(
                 requireContext(),
                 pet.getName(),
                 new TranslationManager.TranslationCallback() {
                     @Override
                     public void onSuccess(String translatedText) {
-                        tvPetName.setText(translatedText);
-                        nameDone[0] = true;
-                        checkReady.run();
+                        if (isAdded() && requestToken == displayRequestToken) {
+                            tvPetName.setText(translatedText);
+                        }
                     }
 
                     @Override
                     public void onError(Throwable t) {
-                        tvPetName.setText(pet.getName());
-                        nameDone[0] = true;
-                        checkReady.run();
+                        // Исходное имя уже отображается.
                     }
                 });
 
-        // 2. Перевод описания через DeepL (передаем requireContext())
         TranslationManager.translateText(
                 requireContext(),
                 pet.getDescription(),
                 new TranslationManager.TranslationCallback() {
                     @Override
                     public void onSuccess(String translatedText) {
-                        tvPetDescription.setText(translatedText);
-                        descDone[0] = true;
-                        checkReady.run();
+                        if (isAdded() && requestToken == displayRequestToken) {
+                            tvPetDescription.setText(translatedText);
+                        }
                     }
 
                     @Override
                     public void onError(Throwable t) {
-                        tvPetDescription.setText(pet.getDescription());
-                        descDone[0] = true;
-                        checkReady.run();
+                        // Исходное описание уже отображается.
                     }
                 });
 
-        // Загрузка фото через Glide
         String photoUrl = pet.getPhotoUrl();
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
             if (photoUrl.startsWith("/")) {
                 photoUrl = "https://pawinder-server.onrender.com/" + photoUrl;
             }
-            currentPhotoUrl = photoUrl;
-
-            Glide.with(requireContext())
-                    .load(photoUrl)
+            final String loadedPhotoUrl = photoUrl.trim();
+            currentPhotoUrl = loadedPhotoUrl;
+            // Сразу показываем локальную заглушку, чтобы ImageView не оставался пустым,
+            // пока Glide загружает удалённую фотографию.
+            ivPetPhoto.setImageResource(R.drawable.image_1);
+            Glide.with(ivPetPhoto)
+                    .load(loadedPhotoUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .placeholder(R.drawable.image_1)
+                    .fallback(R.drawable.image_1)
+                    .error(R.drawable.image_1)
                     .centerCrop()
+                    .listener(
+                            new RequestListener<Drawable>() {
+                                @Override
+                                public boolean onLoadFailed(
+                                        GlideException e,
+                                        Object model,
+                                        Target<Drawable> target,
+                                        boolean isFirstResource) {
+                                    Log.e(
+                                            "PET_PHOTO",
+                                            "Не удалось загрузить фото: " + loadedPhotoUrl,
+                                            e);
+                                    return false;
+                                }
+
+                                @Override
+                                public boolean onResourceReady(
+                                        Drawable resource,
+                                        Object model,
+                                        Target<Drawable> target,
+                                        DataSource dataSource,
+                                        boolean isFirstResource) {
+                                    Log.d("PET_PHOTO", "Фото загружено: " + loadedPhotoUrl);
+                                    return false;
+                                }
+                            })
                     .into(ivPetPhoto);
         } else {
             currentPhotoUrl = "";
+            ivPetPhoto.setImageResource(R.drawable.image_1);
         }
 
         petCardView.setTranslationX(0);
@@ -232,20 +932,17 @@ public class SwipeFragment extends Fragment {
         petCardView.setRotation(0);
     }
 
-    // Красивое модальное окно с полупрозрачным фоном, закругленными углами и анимацией
     private void showFullImageDialog(String url) {
         Dialog dialog = new Dialog(requireContext(), android.R.style.Theme_Translucent_NoTitleBar);
 
-        // Корневой макет с полупрозрачным темным фоном (70% чёрного)
         FrameLayout rootLayout = new FrameLayout(requireContext());
         rootLayout.setLayoutParams(
                 new ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rootLayout.setBackgroundColor(Color.parseColor("#B3000000"));
 
-        // ImageView для фото (чуть шире карточки, без закругленных углов)
         ImageView fullImageView = new ImageView(requireContext());
-        int horizontalMargin = dpToPx(12); // Чуть шире карточки (отступы по бокам всего 12dp)
+        int horizontalMargin = dpToPx(12);
         FrameLayout.LayoutParams imageParams =
                 new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -265,16 +962,13 @@ public class SwipeFragment extends Fragment {
 
         dialog.setContentView(rootLayout);
 
-        // Начальное состояние для анимации появления (прозрачность 0, уменьшенный масштаб)
         rootLayout.setAlpha(0f);
         fullImageView.setScaleX(0.9f);
         fullImageView.setScaleY(0.9f);
 
-        // Плавная анимация появления
         rootLayout.animate().alpha(1f).setDuration(200).start();
         fullImageView.animate().scaleX(1f).scaleY(1f).setDuration(200).start();
 
-        // Закрытие по клику с плавной анимацией исчезновения
         View.OnClickListener dismissListener =
                 v -> {
                     rootLayout
@@ -296,12 +990,25 @@ public class SwipeFragment extends Fragment {
         return (int) (dp * getResources().getDisplayMetrics().density);
     }
 
+    private boolean isTouchInsideView(View view, MotionEvent event) {
+        if (view == null) return false;
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        int x = location[0];
+        int y = location[1];
+        return event.getRawX() >= x
+                && event.getRawX() <= (x + view.getWidth())
+                && event.getRawY() >= y
+                && event.getRawY() <= (y + view.getHeight());
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private void setupSwipeAndLongPressGesture() {
         final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable longPressRunnable =
                 () -> {
                     if (!currentPhotoUrl.isEmpty()) {
+                        longPressTriggered = true;
                         showFullImageDialog(currentPhotoUrl);
                     }
                 };
@@ -309,11 +1016,11 @@ public class SwipeFragment extends Fragment {
         petCardView.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
+                    longPressTriggered = false;
                     dX = v.getX() - event.getRawX();
                     startX = event.getRawX();
                     startY = event.getRawY();
 
-                    // Запускаем таймер зажима на 500мс
                     handler.postDelayed(longPressRunnable, 500);
                     return true;
 
@@ -321,7 +1028,6 @@ public class SwipeFragment extends Fragment {
                     float deltaXMove = Math.abs(event.getRawX() - startX);
                     float deltaYMove = Math.abs(event.getRawY() - startY);
 
-                    // Если палец сдвинулся больше чем на 15 пикселей — это свайп, отменяем зажим
                     if (deltaXMove > TAP_SLOP_PX || deltaYMove > TAP_SLOP_PX) {
                         handler.removeCallbacks(longPressRunnable);
                     }
@@ -333,11 +1039,25 @@ public class SwipeFragment extends Fragment {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    // Отменяем таймер зажима при отпускании пальца
                     handler.removeCallbacks(longPressRunnable);
 
                     float deltaX = event.getRawX() - startX;
-                    if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
+                    float deltaY = event.getRawY() - startY;
+                    if (longPressTriggered) {
+                        longPressTriggered = false;
+                    } else if (Math.abs(deltaX) < TAP_SLOP_PX && Math.abs(deltaY) < TAP_SLOP_PX) {
+                        if (isTouchInsideView(ivPetPhoto, event)) {
+                            if (!currentPhotoUrl.isEmpty()) {
+                                showFullImageDialog(currentPhotoUrl);
+                            }
+                        } else if (petList != null && currentIndex < petList.size()) {
+                            Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
+                            intent.putExtra(
+                                    PetDetailsActivity.EXTRA_PET_ID,
+                                    petList.get(currentIndex).getId());
+                            startActivity(intent);
+                        }
+                    } else if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
                         swipeCard(deltaX > 0);
                     } else {
                         v.animate()
@@ -356,11 +1076,16 @@ public class SwipeFragment extends Fragment {
     }
 
     private void swipeCard(boolean isRight) {
-        if (petList == null || petList.isEmpty() || currentIndex >= petList.size()) return;
+        if (isSwiping || petList == null || petList.isEmpty() || currentIndex >= petList.size())
+            return;
+        isSwiping = true;
 
-        // Свайп вправо / правая кнопка — добавляем текущего питомца в избранное
         if (isRight) {
+            markCurrentPetSeen(true);
+            recordLikePreference(petList.get(currentIndex));
             addCurrentPetToFavorites();
+        } else {
+            markCurrentPetSeen(false);
         }
 
         float targetX = isRight ? 1200f : -1200f;
@@ -368,8 +1093,11 @@ public class SwipeFragment extends Fragment {
                 .animate()
                 .translationX(targetX)
                 .rotation(isRight ? 30f : -30f)
-                .setDuration(250)
-                .withEndAction(this::showNextPet)
+                .setDuration(220)
+                .withEndAction(() -> {
+                    showNextPet();
+                    isSwiping = false;
+                })
                 .start();
     }
 
@@ -386,8 +1114,6 @@ public class SwipeFragment extends Fragment {
                             @Override
                             public void onResponse(Call<Pet> call, Response<Pet> response) {
                                 if (!isAdded()) return;
-                                // Успешные инфо-тосты ("Добавлено", "Уже в избранном") убраны.
-                                // Оставляем только тосты при ошибке сервера:
                                 if (!response.isSuccessful()
                                         && response.code() != 201
                                         && response.code() != 200) {
@@ -399,7 +1125,6 @@ public class SwipeFragment extends Fragment {
                             public void onFailure(Call<Pet> call, Throwable t) {
                                 if (!isAdded()) return;
                                 Log.e("FAVORITES", "add failed", t);
-                                // Ошибочный тост оставляем
                                 toast("Нет связи с сервером, питомец не добавлен в избранное");
                             }
                         });
@@ -414,9 +1139,13 @@ public class SwipeFragment extends Fragment {
     private void showNextPet() {
         if (petList == null || petList.isEmpty()) return;
 
+        // Текущий питомец уже отмечен в swipeCard(). Не пересортировываем
+        // оставшиеся 100+ карточек после каждого свайпа: это давало заметные фризы.
         currentIndex++;
         if (currentIndex >= petList.size()) {
-            currentIndex = 0;
+            petList = new ArrayList<>();
+            showCurrentPetOrEmpty();
+            return;
         }
 
         displayPet(petList.get(currentIndex));

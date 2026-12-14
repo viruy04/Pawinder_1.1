@@ -25,6 +25,10 @@ public interface PawinderApi {
     @GET("api/pets")
     Call<List<Pet>> getAllPets();
 
+    // Подробная карточка одного питомца
+    @GET("api/pets/{petId}")
+    Call<Pet> getPetById(@Path("petId") int petId);
+
     @GET("api/pets")
     Call<List<Pet>> getPets(@Query("page") int page, @Query("size") int size);
 
