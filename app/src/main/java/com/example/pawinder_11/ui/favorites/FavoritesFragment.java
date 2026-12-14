@@ -236,10 +236,39 @@ public class FavoritesFragment extends Fragment {
             View item =
                     getLayoutInflater().inflate(R.layout.item_favorite_pet, favoritesList, false);
             TextView tvFavName = item.findViewById(R.id.tvFavName);
+            TextView tvFavShelterInfo = item.findViewById(R.id.tvFavShelterInfo);
             ImageView ivFavPhoto = item.findViewById(R.id.ivFavPhoto);
             View btnFavRemove = item.findViewById(R.id.btnFavRemove);
 
             tvFavName.setText(pet.getName());
+
+            Pet.Shelter shelter = pet.getShelter();
+            StringBuilder shelterInfo = new StringBuilder();
+            if (shelter != null) {
+                if (shelter.getCity() != null
+                        && shelter.getCity().getName() != null
+                        && !shelter.getCity().getName().isBlank()) {
+                    shelterInfo.append(shelter.getCity().getName());
+                }
+                if (shelter.getName() != null && !shelter.getName().isBlank()) {
+                    if (shelterInfo.length() > 0) {
+                        shelterInfo.append(" · ");
+                    }
+                    shelterInfo.append(shelter.getName());
+                }
+                if (shelter.getAddress() != null && !shelter.getAddress().isBlank()) {
+                    if (shelterInfo.length() > 0) {
+                        shelterInfo.append("\n");
+                    }
+                    shelterInfo.append("Адрес: ").append(shelter.getAddress());
+                }
+            }
+            if (shelterInfo.length() > 0) {
+                tvFavShelterInfo.setText(shelterInfo.toString());
+                tvFavShelterInfo.setVisibility(View.VISIBLE);
+            } else {
+                tvFavShelterInfo.setVisibility(View.GONE);
+            }
 
             TranslationManager.translateText(
                     requireContext(),

@@ -1,7 +1,6 @@
 package com.example.pawinder_11.ui.feed;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.LayoutInflater;
@@ -17,7 +16,6 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.model.Pet;
-import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.TranslationManager;
 import java.util.List;
 
@@ -44,12 +42,8 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
         Pet pet = petList.get(position);
         String petName = pet.getName();
 
-        // Нажатие на карточку открывает подробную анкету.
-        holder.itemView.setOnClickListener(v -> {
-            Intent intent = new Intent(context, PetDetailsActivity.class);
-            intent.putExtra(PetDetailsActivity.EXTRA_PET_ID, pet.getId());
-            context.startActivity(intent);
-        });
+        // Карточки ленты не открывают подробную анкету по нажатию.
+        holder.itemView.setOnClickListener(null);
 
         holder.tvName.setTag(petName);
 
