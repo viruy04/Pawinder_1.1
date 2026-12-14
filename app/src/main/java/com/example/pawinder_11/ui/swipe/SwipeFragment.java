@@ -196,11 +196,6 @@ public class SwipeFragment extends Fragment {
         loadPetsPage(0, collectedPets);
     }
 
-    /**
-     * GET /api/pets без параметров может вернуть только первую страницу (обычно 10 записей).
-     * Загружаем страницы через уже существующий метод getPets(page, size), пока сервер не вернёт
-     * пустую страницу или следующая страница не перестанет добавлять новые ID.
-     */
     private void loadPetsPage(int page, Map<String, Pet> collectedPets) {
         if (!isAdded()) return;
         if (page >= MAX_PET_PAGES) {
@@ -248,8 +243,6 @@ public class SwipeFragment extends Fragment {
                                                 + ", всего уникальных "
                                                 + collectedPets.size());
 
-                                // Первую карточку показываем сразу после первой страницы.
-                                // Остальные страницы продолжают загружаться в фоне.
                                 if (page == 0 && !initialSwipeContentShown) {
                                     allPets = new ArrayList<>(collectedPets.values());
                                     initialSwipeContentShown = true;
@@ -259,8 +252,6 @@ public class SwipeFragment extends Fragment {
                                     appendNewSwipePets(response.body());
                                 }
 
-                                // Если страница пуста или API повторило предыдущий набор, дальше
-                                // идти некуда.
                                 if (response.body().isEmpty() || added == 0) {
                                     finishLoadingPets(collectedPets);
                                 } else {
@@ -313,8 +304,6 @@ public class SwipeFragment extends Fragment {
                 petList.add(pet);
             }
         }
-        // Не перерисовываем текущую карточку: новые варианты добавляются в конец очереди.
-        // Если первая страница не дала подходящих питомцев, показываем найденные на следующих.
         if (!petList.isEmpty() && currentIndex >= petList.size()) {
             currentIndex = 0;
             showCurrentPetOrEmpty();
@@ -357,7 +346,6 @@ public class SwipeFragment extends Fragment {
         }
     }
 
-    /** Старые лайки загружаются параллельно с показом карточек и не задерживают старт свайпов. */
     private void loadFavoriteIdsInBackground() {
         if (favoritesLoadedForSwipe || !isAdded() || currentUserId == -1) return;
         favoritesLoadedForSwipe = true;
@@ -482,7 +470,7 @@ public class SwipeFragment extends Fragment {
                         form,
                         "Возраст",
                         new String[] {
-                            FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
+                                FILTER_ANY, "До 1 года", "1–3 года", "4–7 лет", "8 лет и старше"
                         },
                         selectedAge);
         FilterDropdown breedSpinner =
@@ -713,31 +701,31 @@ public class SwipeFragment extends Fragment {
     private String getDogSize(Pet pet) {
         String breed = normalized(pet.getBreed());
         String[] smallBreeds = {
-            "chihuahua",
-            "чихуахуа",
-            "yorkshire",
-            "йорк",
-            "pomeranian",
-            "померан",
-            "spitz",
-            "шпиц",
-            "toy",
-            "той-",
-            "той терьер",
-            "малый пудель",
-            "мальтезе",
-            "maltese",
-            "shih tzu",
-            "ши-тцу",
-            "ши тцу",
-            "pug",
-            "мопс",
-            "dachshund",
-            "такса",
-            "jack russell",
-            "джек рассел",
-            "французский бульдог",
-            "french bulldog"
+                "chihuahua",
+                "чихуахуа",
+                "yorkshire",
+                "йорк",
+                "pomeranian",
+                "померан",
+                "spitz",
+                "шпиц",
+                "toy",
+                "той-",
+                "той терьер",
+                "малый пудель",
+                "мальтезе",
+                "maltese",
+                "shih tzu",
+                "ши-тцу",
+                "ши тцу",
+                "pug",
+                "мопс",
+                "dachshund",
+                "такса",
+                "jack russell",
+                "джек рассел",
+                "французский бульдог",
+                "french bulldog"
         };
         for (String token : smallBreeds) {
             if (breed.contains(token)) return "маленькая";
@@ -765,13 +753,11 @@ public class SwipeFragment extends Fragment {
     private void sortBySmartPreferences(List<Pet> pets) {
         if (!smartModeEnabled || pets == null || pets.size() < 2) return;
 
-        // Считываем настройки один раз на питомца, а не десятки раз из компаратора.
         Map<Integer, Double> scores = new HashMap<>();
         for (Pet pet : pets) {
             if (pet != null) scores.put(pet.getId(), getSmartScore(pet));
         }
 
-        // Перемешивание сохраняет разнообразие среди питомцев с одинаковым баллом.
         Collections.shuffle(pets, new Random(System.currentTimeMillis()));
         Collections.sort(
                 pets,
@@ -806,7 +792,8 @@ public class SwipeFragment extends Fragment {
             valueView.setTextSize(15);
             valueView.setSingleLine(true);
             valueView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            valueView.setText(selectedValue);
+            // ИСПРАВЛЕНИЕ: Перевод текущего выбранного значения фильтра
+            valueView.setText(tr(selectedValue));
             LayoutParams textParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
             addView(valueView, textParams);
 
@@ -835,7 +822,8 @@ public class SwipeFragment extends Fragment {
 
             for (String option : options) {
                 TextView item = new TextView(requireContext());
-                item.setText(option);
+                // ИСПРАВЛЕНИЕ: Перевод опций в выпадающем списке
+                item.setText(tr(option));
                 item.setTextSize(15);
                 item.setTextColor(Color.parseColor("#3B2A1A"));
                 item.setGravity(Gravity.CENTER_VERTICAL);
@@ -852,7 +840,8 @@ public class SwipeFragment extends Fragment {
 
                 item.setOnClickListener(v -> {
                     selectedValue = option;
-                    valueView.setText(option);
+                    // ИСПРАВЛЕНИЕ: Перевод выбранной опции при клике
+                    valueView.setText(tr(option));
                     if (popupWindow != null) {
                         popupWindow.dismiss();
                     }
@@ -871,7 +860,6 @@ public class SwipeFragment extends Fragment {
                     createRoundedBackground(
                             Color.parseColor("#FFF8EF"), 13, Color.parseColor("#D8B78F"));
 
-            // Определяем доступное пространство над и под полем.
             Rect visibleFrame = new Rect();
             getWindowVisibleDisplayFrame(visibleFrame);
 
@@ -879,20 +867,14 @@ public class SwipeFragment extends Fragment {
             getLocationOnScreen(location);
 
             int spaceAbove = location[1] - visibleFrame.top - dpToPx(8);
-
             int spaceBelow = visibleFrame.bottom - (location[1] + getHeight()) - dpToPx(8);
-
             int desiredHeight = Math.min(dpToPx(options.length * 44 + 10), dpToPx(260));
 
-            // Открываем список там, где больше свободного места.
             boolean openAbove = spaceAbove > spaceBelow;
-
             int availableSpace = Math.max(1, openAbove ? spaceAbove : spaceBelow);
-
             int popupHeight = Math.min(desiredHeight, availableSpace);
 
             popupWindow = new PopupWindow(optionsScroll, getWidth(), popupHeight, true);
-
             popupWindow.setBackgroundDrawable(popupBackground);
             popupWindow.setOutsideTouchable(true);
             popupWindow.setElevation(dpToPx(8));
@@ -970,9 +952,9 @@ public class SwipeFragment extends Fragment {
         }
         if ("Девочка".equals(selectedSex)
                 && !(sex.contains("дев")
-                        || sex.contains("жен")
-                        || sex.contains("female")
-                        || "f".equals(sex))) {
+                || sex.contains("жен")
+                || sex.contains("female")
+                || "f".equals(sex))) {
             return false;
         }
 
@@ -1044,11 +1026,8 @@ public class SwipeFragment extends Fragment {
     }
 
     private void displayPet(Pet pet) {
-        // Карточку показываем сразу: сетевой перевод не должен блокировать фотографии.
         displayRequestToken++;
         final int requestToken = displayRequestToken;
-        // После свайпа карточка уезжает за экран. Перед показом следующей
-        // обязательно возвращаем View в исходное положение.
         petCardView.animate().cancel();
         petCardView.setTranslationX(0f);
         petCardView.setTranslationY(0f);
@@ -1073,9 +1052,7 @@ public class SwipeFragment extends Fragment {
                     }
 
                     @Override
-                    public void onError(Throwable t) {
-                        // Исходное имя уже отображается.
-                    }
+                    public void onError(Throwable t) {}
                 });
 
         TranslationManager.translateText(
@@ -1090,9 +1067,7 @@ public class SwipeFragment extends Fragment {
                     }
 
                     @Override
-                    public void onError(Throwable t) {
-                        // Исходное описание уже отображается.
-                    }
+                    public void onError(Throwable t) {}
                 });
 
         String photoUrl = pet.getPhotoUrl();
@@ -1102,8 +1077,6 @@ public class SwipeFragment extends Fragment {
             }
             final String loadedPhotoUrl = photoUrl.trim();
             currentPhotoUrl = loadedPhotoUrl;
-            // Сразу показываем локальную заглушку, чтобы ImageView не оставался пустым,
-            // пока Glide загружает удалённую фотографию.
             ivPetPhoto.setImageResource(R.drawable.pet_plug);
             Glide.with(ivPetPhoto)
                     .load(loadedPhotoUrl)
@@ -1112,32 +1085,6 @@ public class SwipeFragment extends Fragment {
                     .fallback(R.drawable.pet_plug)
                     .error(R.drawable.pet_plug)
                     .centerCrop()
-                    .listener(
-                            new RequestListener<Drawable>() {
-                                @Override
-                                public boolean onLoadFailed(
-                                        GlideException e,
-                                        Object model,
-                                        Target<Drawable> target,
-                                        boolean isFirstResource) {
-                                    Log.e(
-                                            "PET_PHOTO",
-                                            "Не удалось загрузить фото: " + loadedPhotoUrl,
-                                            e);
-                                    return false;
-                                }
-
-                                @Override
-                                public boolean onResourceReady(
-                                        Drawable resource,
-                                        Object model,
-                                        Target<Drawable> target,
-                                        DataSource dataSource,
-                                        boolean isFirstResource) {
-                                    Log.d("PET_PHOTO", "Фото загружено: " + loadedPhotoUrl);
-                                    return false;
-                                }
-                            })
                     .into(ivPetPhoto);
         } else {
             currentPhotoUrl = "";
@@ -1176,7 +1123,6 @@ public class SwipeFragment extends Fragment {
                 .into(fullImageView);
 
         rootLayout.addView(fullImageView);
-
         dialog.setContentView(rootLayout);
 
         rootLayout.setAlpha(0f);
@@ -1356,8 +1302,6 @@ public class SwipeFragment extends Fragment {
     private void showNextPet() {
         if (petList == null || petList.isEmpty()) return;
 
-        // Текущий питомец уже отмечен в swipeCard(). Не пересортировываем
-        // оставшиеся 100+ карточек после каждого свайпа: это давало заметные фризы.
         currentIndex++;
         if (currentIndex >= petList.size()) {
             petList = new ArrayList<>();
