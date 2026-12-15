@@ -82,3 +82,38 @@
 ## 10. Критерий достижения цели проекта
 
 Основная цель будет достигнута, когда пользователь сможет просматривать животных, выбирать понравившихся питомцев с помощью свайпов, сохранять их в избранном и открывать подробную информацию с контактами приюта.
+
+---
+
+## 11. Документация Pawinder — навигатор
+
+Для тестировщика читать в таком порядке:
+
+| № | Документ | Зачем |
+|---|---|---|
+| 1 | [release-notes.md](docs/release-notes.md) | какая версия передаётся, что в неё входит |
+| 2 | [environments.md](docs/environments.md) | как подготовить стенд, тестовые пользователи и данные, имитация сбоев |
+| 3 | [test-plan.md](docs/test-plan.md) | область, стратегия, критерии, риски, матрица «требование → тесты» |
+| 4 | [smoke-checklist.md](docs/smoke-checklist.md) | быстрая проверка новой сборки |
+| 5 | [test-cases.md](docs/test-cases.md) | подробные ручные и API-кейсы |
+| 6 | [api.md](docs/api.md) | спецификация REST API |
+| 7 | [known-issues.md](docs/known-issues.md) | известные проблемы и ограничения (не заводить повторно) |
+| 8 | [bug-report-template.md](docs/bug-report-template.md) | как оформлять дефекты |
+
+### Справочные документы по продукту
+
+| Документ | Содержание |
+|---|---|
+| [requirements.md](docs/requirements.md) | требования FR/NFR, открытые вопросы, статус реализации |
+| [mvp.md](docs/mvp.md), [examination.md](docs/examination.md) | границы MVP, обследование предметной области |
+| [db-schema.md](docs/db-schema.md) | схема БД, словарь данных |
+| [module-map.md](docs/module-map.md), [complexity-profile.md](docs/complexity-profile.md) | модули клиента, профиль сложности |
+| [ADR-001.md](docs/ADR-001.md), [ADR-002-feed-logic.md](docs/ADR-002-feed-logic.md), [ADR-003-pz04-execution-experiments.md](docs/ADR-003-pz04-execution-experiments.md) | архитектурные решения |
+| [CR-001.md](docs/CR-001.md), [pz04/defect-001.md](docs/pz04/defect-001.md), [pz04/fault-injection-plan.md](docs/pz04/fault-injection-plan.md) | запрос на изменение, дефект, внедрение отказов |
+| [BUILD.md](docs/BUILD.md), [toolchain.md](docs/toolchain.md) | сборка клиента, инструменты |
+| [development-process.md](docs/development-process.md) | процесс разработки |
+| [quality-gate.md](docs/quality-gate.md) (v0), [QUALITY-GATE-v1.md](docs/QUALITY-GATE-v1.md) | проверки перед слиянием |
+| [test-data-and-security.md](docs/test-data-and-security.md) | исходное состояние и ранние ограничения безопасности |
+| [test-data/](docs/test-data/) | скрипты тестовых пользователей и питомцев |
+
+Серверная часть — отдельный репозиторий `pawinder_server` (README, `db/`, `docs/`). Часть документов продублирована в обоих репозиториях (`module-map.md`, `complexity-profile.md` и `QUALITY-GATE-v1.md` различаются: каждый описывает свою часть системы), поэтому при изменениях стоит обновлять обе копии.
