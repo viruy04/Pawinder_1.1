@@ -123,3 +123,11 @@ tasks.register<Pmd>("pmdMain") {
     )
     ignoreFailures = false        // ронять сборку
 }
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("Pawinder-v1.0-${variant.name}.apk")
+        }
+    }
+}
