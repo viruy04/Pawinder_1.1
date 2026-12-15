@@ -38,6 +38,8 @@ git status --short
 
 Адрес сервера задаётся параметром Gradle `pawinder.serverBaseUrl`. URL должен использовать протокол HTTP или HTTPS и заканчиваться символом `/`.
 
+> **Ограничение (KI-03).** Параметр проверяется при сборке и попадает в `BuildConfig.SERVER_BASE_URL`, но запросы Retrofit в `ApiClient` используют константу `BASE_URL`, заданную в коде. Значение параметра влияет только на достраивание относительных путей к фото и на запись в журнале. Чтобы направить приложение на другой сервер, измените `BASE_URL` в `ApiClient.java`. См. [known-issues.md](../../../Downloads/Telegram%20Desktop/pawinder_docs_for_qa/Pawinder_1.1/docs/known-issues.md).
+
 Для сборки с адресом сервера, заданным по умолчанию в проекте, выполните:
 
 ```powershell
@@ -133,7 +135,7 @@ App version: 1.0+676b41ce (release)
 
 ## 7. Автоматическая проверка
 
-GitHub Actions используется для автоматизации проверки Android-клиента. Workflow выполняет сборку Debug-варианта, запуск модульных тестов и проверку отклонения некорректного значения `pawinder.serverBaseUrl`.
+GitHub Actions используется для автоматизации проверки Android-клиента. Workflow выполняет запуск модульных тестов, статический анализ (Spotless, Android Lint, PMD), сборку Debug APK, поиск секретов (Gitleaks) и при создании тега — публикацию GitHub Release (подробнее — [QUALITY-GATE-v1.md](../../../Downloads/Telegram%20Desktop/pawinder_docs_for_qa/Pawinder_1.1/docs/QUALITY-GATE-v1.md)).
 
 Успешное завершение CI подтверждает выполнение предусмотренных автоматических проверок, но не заменяет ручную проверку установки и запуска приложения на Android-устройстве.
 
