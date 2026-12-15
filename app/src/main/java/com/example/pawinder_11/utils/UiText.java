@@ -190,6 +190,14 @@ public final class UiText {
         add("Неверный логин или пароль", "Wrong login or password");
         add("Логотип Pawinder", "Pawinder logo");
         add("Логин или почта уже заняты", "Login or email is already taken");
+        add("Требования к паролю:", "Password requirements:");
+        add("От 8 символов", "At least 8 characters");
+        add("Заглавная буква", "Uppercase letter");
+        add("Цифра", "Digit");
+        add("Спецсимвол (!@#...)", "Special character (!@#...)");
+        add("Без пробелов", "No spaces");
+        add("Начинается с буквы или цифры", "Starts with letter or digit");
+        add("Пароль не соответствует всем требованиям", "Password does not meet all requirements");
     }
 
     private UiText() {}
