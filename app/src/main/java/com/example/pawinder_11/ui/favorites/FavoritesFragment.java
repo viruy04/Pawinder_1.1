@@ -393,7 +393,8 @@ public class FavoritesFragment extends Fragment {
                 orDefault(profile.getNickname(), SessionManager.getNickname(requireContext())));
 
         int localAvatarId = SessionManager.getAvatarId(requireContext());
-        Integer effectiveAvatarId = localAvatarId != -1 ? localAvatarId : profile.getIdAvatar();
+        Integer effectiveAvatarId =
+                localAvatarId != -1 ? Integer.valueOf(localAvatarId) : profile.getIdAvatar();
         avatar.setImageResource(resolveAvatarResource(profile.getAvatar(), effectiveAvatarId));
 
         String name = profile.getName();
