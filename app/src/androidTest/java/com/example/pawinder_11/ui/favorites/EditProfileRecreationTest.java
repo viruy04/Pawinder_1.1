@@ -42,9 +42,11 @@ import retrofit2.converter.gson.GsonConverterFactory;
 @RunWith(AndroidJUnit4.class)
 public class EditProfileRecreationTest {
     private static final String PROFILE =
-            "{\"name\":\"Иван\",\"surname\":\"Иванов\",\"id_country\":1,\"id_city\":11,\"id_avatar\":1}";
+            "{\"name\":\"Иван\",\"surname\":\"Иванов\",\"id_country\":1,\"id_city\":11,\"id_avatar\":1,\"city\":\"Москва\"}";
+    private static final String SAVED_PROFILE =
+            "{\"name\":\"Сохранённое имя\",\"surname\":\"Иванов\",\"id_country\":1,\"id_city\":11,\"id_avatar\":1,\"country\":\"Россия\",\"city\":\"Москва\"}";
     private static final String SECOND_COUNTRY = "{\"id_country\":2,\"country\":\"Другая страна\"}";
-    private static final String FIRST_COUNTRY = "{\"id_country\":1,\"country\":\"Первая страна\"}";
+    private static final String FIRST_COUNTRY = "{\"id_country\":1,\"country\":\"Россия\"}";
     private static final String DRAFT_CITY = "{\"id_city\":23,\"city\":\"Город черновика\"}";
     private static final String OTHER_CITY = "{\"id_city\":24,\"city\":\"Другой город\"}";
 
@@ -68,13 +70,13 @@ public class EditProfileRecreationTest {
                             String body;
                             switch (chain.request().url().encodedPath()) {
                                 case "/api/users/1":
-                                    body = PROFILE;
+                                    body = savedBody.get() == null ? PROFILE : SAVED_PROFILE;
                                     break;
                                 case "/api/users/1/profile":
                                     Buffer buffer = new Buffer();
                                     chain.request().body().writeTo(buffer);
                                     savedBody.set(buffer.readUtf8());
-                                    body = PROFILE;
+                                    body = SAVED_PROFILE;
                                     break;
                                 case "/api/countries":
                                     body =
@@ -91,7 +93,7 @@ public class EditProfileRecreationTest {
                                                             + "]";
                                     break;
                                 case "/api/countries/1/cities":
-                                    body = "[{\"id_city\":11,\"city\":\"Первый город\"}]";
+                                    body = "[{\"id_city\":11,\"city\":\"Москва\"}]";
                                     break;
                                 case "/api/countries/2/cities":
                                     body =
@@ -130,6 +132,7 @@ public class EditProfileRecreationTest {
                 BottomNavigationView tabs = activity.findViewById(R.id.bottom_navigation);
                 tabs.setSelectedItemId(R.id.nav_favorites);
             });
+            waitFor(scenario, a -> locationIs(a, "Москва"));
             openEditor(scenario);
             waitFor(scenario, a -> hasChoice(editor(a), R.id.spCountry, "Другая страна"));
             scenario.onActivity(a -> {
@@ -176,7 +179,7 @@ public class EditProfileRecreationTest {
             waitFor(scenario, a -> editor(a) == null);
             assertEquals(null, savedBody.get());
             openEditor(scenario);
-            waitFor(scenario, a -> "Первый город".equals(selection(editor(a), R.id.spCity)));
+            waitFor(scenario, a -> "Москва".equals(selection(editor(a), R.id.spCity)));
             scenario.onActivity(a -> {
                 AlertDialog dialog = editor(a);
                 assertEquals(
@@ -188,6 +191,9 @@ public class EditProfileRecreationTest {
             JSONObject payload = new JSONObject(savedBody.get());
             assertEquals("Сохранённое имя", payload.getString("name"));
             assertEquals(11, payload.getInt("id_city"));
+            waitFor(scenario, a -> locationIs(a, "Россия, Москва"));
+            scenario.recreate();
+            waitFor(scenario, a -> locationIs(a, "Россия, Москва"));
         } finally {
             retrofit.set(null, previous);
             SharedPreferences.Editor restore = session.edit();
@@ -196,6 +202,11 @@ public class EditProfileRecreationTest {
             restore.commit();
             LanguageManager.setLanguage(context, previousLanguage);
         }
+    }
+
+    private static boolean locationIs(MainActivity activity, String expected) {
+        android.widget.TextView location = activity.findViewById(R.id.tvCountry);
+        return location != null && expected.contentEquals(location.getText());
     }
 
     private static void scrollToField(ActivityScenario<MainActivity> scenario, int id) {

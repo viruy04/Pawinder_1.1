@@ -52,7 +52,6 @@ public class FavoritesFragment extends Fragment {
     private TextView tvName;
     private TextView tvEmail;
     private TextView tvCountry;
-    private TextView tvCity;
 
     private Profile profile;
     private boolean profileLoadFailed;
@@ -143,7 +142,6 @@ public class FavoritesFragment extends Fragment {
         tvName = view.findViewById(R.id.tvName);
         tvEmail = view.findViewById(R.id.tvEmail);
         tvCountry = view.findViewById(R.id.tvCountry);
-        tvCity = view.findViewById(R.id.tvCity);
         retryProfile = view.findViewById(R.id.btnRetryProfile);
         profileLoadFailed = false;
         favoritesLoadFailed = false;
@@ -367,7 +365,6 @@ public class FavoritesFragment extends Fragment {
         tvSurname.setText("");
         tvEmail.setText(tr(MSG_LOADING));
         tvCountry.setText(tr(MSG_LOADING));
-        tvCity.setText("");
     }
 
     private void showProfileErrorState() {
@@ -378,7 +375,6 @@ public class FavoritesFragment extends Fragment {
         tvSurname.setText("");
         tvEmail.setText("—");
         tvCountry.setText("—");
-        tvCity.setText("");
     }
 
     private void loadProfile() {
@@ -454,7 +450,6 @@ public class FavoritesFragment extends Fragment {
 
         if (!hasCountry && !hasCity) {
             tvCountry.setText(tr("Не указано"));
-            tvCity.setText("");
             return;
         }
 
@@ -508,13 +503,10 @@ public class FavoritesFragment extends Fragment {
     }
 
     private void showLocation(String first, String second) {
-        if (second != null) {
-            tvCountry.setText(getString(R.string.country_with_separator, first));
-            tvCity.setText(second);
-        } else {
-            tvCountry.setText(first);
-            tvCity.setText("");
-        }
+        tvCountry.setText(
+                second == null
+                        ? first
+                        : getString(R.string.profile_location_format, first, second));
     }
 
     private static String orDefault(String value, String fallback) {
