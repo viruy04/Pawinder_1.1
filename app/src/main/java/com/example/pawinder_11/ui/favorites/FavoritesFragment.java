@@ -363,6 +363,7 @@ public class FavoritesFragment extends Fragment {
         profileLoadFailed = false;
         updateRetryProfile();
         tvName.setText(tr(MSG_LOADING));
+        tvSurname.setVisibility(View.GONE);
         tvSurname.setText("");
         tvEmail.setText(tr(MSG_LOADING));
         tvCountry.setText(tr(MSG_LOADING));
@@ -373,6 +374,7 @@ public class FavoritesFragment extends Fragment {
         profileLoadFailed = true;
         updateRetryProfile();
         tvName.setText("—");
+        tvSurname.setVisibility(View.GONE);
         tvSurname.setText("");
         tvEmail.setText("—");
         tvCountry.setText("—");
@@ -425,6 +427,7 @@ public class FavoritesFragment extends Fragment {
         boolean hasName = name != null && !name.trim().isEmpty();
         boolean hasSurname = surname != null && !surname.trim().isEmpty();
 
+        tvSurname.setVisibility(hasName && hasSurname ? View.VISIBLE : View.GONE);
         if (hasName && hasSurname) {
             tvName.setText(name);
             tvSurname.setText(surname);
