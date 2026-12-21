@@ -33,7 +33,8 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 @RunWith(AndroidJUnit4.class)
 public class FavoritesAfterLikeTest {
-    private static final String PET = "{\"id\":41,\"name\":\"Лапа\"}";
+    private static final String PET =
+            "{\"id\":41,\"name\":\"41\",\"shelter\":{\"address\":\"Тестовая улица, 7\"}}";
 
     @Test
     public void opensFavoritesBeforeLikeResponseWithNoProfileAvatar() throws Exception {
@@ -105,7 +106,7 @@ public class FavoritesAfterLikeTest {
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(a -> tabs(a).setSelectedItemId(R.id.nav_swipe));
-            waitFor(scenario, a -> textEquals(a.findViewById(R.id.tvPetName), "Лапа"));
+            waitFor(scenario, a -> textEquals(a.findViewById(R.id.tvPetName), "41"));
             scenario.onActivity(a -> {
                 clicked.set(true);
                 assertTrue(a.findViewById(R.id.btnLike).performClick());
@@ -115,13 +116,33 @@ public class FavoritesAfterLikeTest {
                     scenario,
                     a ->
                             textEquals(a.findViewById(R.id.tvName), "Иван")
-                                    && textEquals(a.findViewById(R.id.tvFavName), "Лапа"));
+                                    && textEquals(a.findViewById(R.id.tvFavName), "41"));
             scenario.onActivity(a -> {
                 assertEquals(R.id.nav_favorites, tabs(a).getSelectedItemId());
                 LinearLayout list = a.findViewById(R.id.favoritesList);
                 assertEquals(1, list.getChildCount());
             });
             assertEquals(1, likeRequests.get());
+            waitFor(
+                    scenario,
+                    a ->
+                            textEquals(
+                                    a.findViewById(R.id.tvFavShelterInfo),
+                                    "Адрес: Тестовая улица, 7"));
+            switchLanguage(scenario, "en");
+            waitFor(
+                    scenario,
+                    a ->
+                            textEquals(
+                                    a.findViewById(R.id.tvFavShelterInfo),
+                                    "Address: Тестовая улица, 7"));
+            switchLanguage(scenario, "ru");
+            waitFor(
+                    scenario,
+                    a ->
+                            textEquals(
+                                    a.findViewById(R.id.tvFavShelterInfo),
+                                    "Адрес: Тестовая улица, 7"));
         } finally {
             retrofit.set(null, previous);
             SharedPreferences.Editor restore = session.edit();
@@ -132,6 +153,17 @@ public class FavoritesAfterLikeTest {
             restore.commit();
             LanguageManager.setLanguage(context, previousLanguage);
         }
+    }
+
+    private static void switchLanguage(ActivityScenario<MainActivity> scenario, String language) {
+        scenario.onActivity(a -> {
+            LanguageManager.setLanguage(a, language);
+            a.onLanguageChanged();
+            FavoritesFragment favorites =
+                    (FavoritesFragment)
+                            a.getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+            favorites.refreshLanguage();
+        });
     }
 
     private static void await(CountDownLatch latch) throws java.io.IOException {

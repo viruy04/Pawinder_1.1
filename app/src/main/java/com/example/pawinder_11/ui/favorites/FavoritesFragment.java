@@ -275,7 +275,7 @@ public class FavoritesFragment extends Fragment {
                     if (shelterInfo.length() > 0) {
                         shelterInfo.append("\n");
                     }
-                    shelterInfo.append("Адрес: ").append(shelter.getAddress());
+                    shelterInfo.append(tr("Адрес")).append(": ").append(shelter.getAddress());
                 }
             }
             if (shelterInfo.length() > 0) {

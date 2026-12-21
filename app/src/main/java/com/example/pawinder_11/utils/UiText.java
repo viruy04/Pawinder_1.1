@@ -85,6 +85,7 @@ public final class UiText {
                 "Пока ничего нет. Свайпните вправо, чтобы добавить питомца.",
                 "Nothing here yet. Swipe right to add a pet.");
         add("Удалить из избранного", "Remove from favorites");
+        add("Адрес", "Address");
 
         // --- Ошибки / сообщения ---
         add("Нет связи с сервером", "No connection to the server");
