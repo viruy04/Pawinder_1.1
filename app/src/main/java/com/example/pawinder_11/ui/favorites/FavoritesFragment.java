@@ -6,14 +6,10 @@ import android.os.Bundle;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,8 +20,6 @@ import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Avatar;
 import com.example.pawinder_11.model.AvatarUpdateRequest;
-import com.example.pawinder_11.model.City;
-import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.model.Profile;
 import com.example.pawinder_11.model.ProfileUpdateRequest;
@@ -40,7 +34,6 @@ import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicReference;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -509,185 +502,13 @@ public class FavoritesFragment extends Fragment {
             return;
         }
 
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_profile, null);
-        EditText etName = dialogView.findViewById(R.id.etName);
-        EditText etSurname = dialogView.findViewById(R.id.etSurname);
-        Spinner spCountry = dialogView.findViewById(R.id.spCountry);
-        Spinner spCity = dialogView.findViewById(R.id.spCity);
-
-        etName.setText(profile.getName());
-        etSurname.setText(profile.getSurname());
-
-        List<Country> countries = new ArrayList<>();
-        List<City> cities = new ArrayList<>();
-        AtomicReference<Integer> cityToSelect = new AtomicReference<>(profile.getIdCity());
-
-        spCountry.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent, View v, int position, long id) {
-                        cities.clear();
-                        if (position == 0) {
-                            bindCities(spCity, cities, null);
-                            return;
-                        }
-                        int countryId = countries.get(position - 1).getId();
-                        ApiClient.getApi()
-                                .getCities(countryId)
-                                .enqueue(
-                                        new Callback<List<City>>() {
-                                            @Override
-                                            public void onResponse(
-                                                    Call<List<City>> call,
-                                                    Response<List<City>> response) {
-                                                if (!isAdded()) return;
-                                                if (response.isSuccessful()
-                                                        && response.body() != null) {
-                                                    cities.clear();
-                                                    cities.addAll(response.body());
-                                                    bindCities(
-                                                            spCity,
-                                                            cities,
-                                                            cityToSelect.getAndSet(null));
-                                                }
-                                            }
-
-                                            @Override
-                                            public void onFailure(
-                                                    Call<List<City>> call, Throwable t) {
-                                                if (!isAdded()) return;
-                                                showErrorToast("Не удалось загрузить города");
-                                            }
-                                        });
-                    }
-
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {}
-                });
-
-        ApiClient.getApi()
-                .getCountries()
-                .enqueue(
-                        new Callback<List<Country>>() {
-                            @Override
-                            public void onResponse(
-                                    Call<List<Country>> call, Response<List<Country>> response) {
-                                if (!isAdded()) return;
-                                if (response.isSuccessful() && response.body() != null) {
-                                    countries.addAll(response.body());
-                                    List<String> names = new ArrayList<>();
-                                    names.add(tr("— страна не выбрана —"));
-                                    int selection = 0;
-                                    for (int i = 0; i < countries.size(); i++) {
-                                        names.add(countries.get(i).getCountry());
-                                        if (profile.getIdCountry() != null
-                                                && countries.get(i).getId()
-                                                        == profile.getIdCountry()) {
-                                            selection = i + 1;
-                                        }
-                                    }
-                                    ArrayAdapter<String> countryAdapter =
-                                            new ArrayAdapter<>(
-                                                    requireContext(),
-                                                    R.layout.spinner_selected_item,
-                                                    names);
-                                    countryAdapter.setDropDownViewResource(
-                                            R.layout.spinner_dropdown_item);
-                                    spCountry.setAdapter(countryAdapter);
-                                    spCountry.setBackgroundResource(R.drawable.bg_spinner);
-                                    spCountry.setPopupBackgroundResource(
-                                            R.drawable.bg_spinner_popup);
-                                    spCountry.setSelection(selection);
-                                }
-                            }
-
-                            @Override
-                            public void onFailure(Call<List<Country>> call, Throwable t) {
-                                if (!isAdded()) return;
-                                showErrorToast("Не удалось загрузить страны");
-                            }
-                        });
-
-        AlertDialog dialog =
-                new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
-                        .setTitle(tr("Редактировать профиль"))
-                        .setView(dialogView)
-                        .setPositiveButton(tr("Сохранить"), null)
-                        .setNegativeButton(tr("Отмена"), null)
-                        .create();
-
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
-        }
-        styleDialogButtons(dialog);
-        UiText.apply(requireContext(), dialogView);
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    int countryPos = spCountry.getSelectedItemPosition();
-                    int cityPos = spCity.getSelectedItemPosition();
-
-                    if (countryPos > 0 && (cityPos <= 0 || cityPos > cities.size())) {
-                        showErrorToast("Пожалуйста, выберите город");
-                        return;
-                    }
-
-                    Integer idCity =
-                            (cityPos > 0 && cityPos <= cities.size())
-                                    ? cities.get(cityPos - 1).getId()
-                                    : null;
-
-                    saveProfile(
-                            etName.getText().toString(), etSurname.getText().toString(), idCity);
-
-                    dialog.dismiss();
-                });
-    }
-
-    private void styleDialogButtons(AlertDialog dialog) {
-        int brown = android.graphics.Color.parseColor("#8A5A2E");
-        if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                    .setTextColor(android.graphics.Color.WHITE);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                    .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                    .setBackgroundResource(R.drawable.bg_dialog_button);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setElevation(0f);
-            android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            positive.setMinWidth(0);
-            positive.setMinimumWidth(0);
-            positive.setMinHeight(0);
-            positive.setMinimumHeight(0);
-            positive.setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8));
-        }
-        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
+        if (getChildFragmentManager().findFragmentByTag(EditProfileDialog.TAG) == null) {
+            EditProfileDialog.newInstance(profile)
+                    .showNow(getChildFragmentManager(), EditProfileDialog.TAG);
         }
     }
 
-    private void bindCities(Spinner spinner, List<City> cities, Integer selectedId) {
-        List<String> names = new ArrayList<>();
-        names.add(tr("— город не выбран —"));
-        int selection = 0;
-        for (int i = 0; i < cities.size(); i++) {
-            names.add(cities.get(i).getCity());
-            if (selectedId != null && cities.get(i).getId() == selectedId) {
-                selection = i + 1;
-            }
-        }
-        ArrayAdapter<String> cityAdapter =
-                new ArrayAdapter<>(requireContext(), R.layout.spinner_selected_item, names);
-        cityAdapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
-        spinner.setAdapter(cityAdapter);
-        spinner.setBackgroundResource(R.drawable.bg_spinner);
-        spinner.setPopupBackgroundResource(R.drawable.bg_spinner_popup);
-        spinner.setSelection(selection);
-    }
-
-    private void saveProfile(String name, String surname, Integer idCity) {
+    void saveProfile(String name, String surname, Integer idCity) {
         int userId = SessionManager.getUserId(requireContext());
         ProfileUpdateRequest body = new ProfileUpdateRequest(name.trim(), surname.trim(), idCity);
         ApiClient.getApi()

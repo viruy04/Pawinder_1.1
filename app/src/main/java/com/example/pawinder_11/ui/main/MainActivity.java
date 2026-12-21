@@ -55,25 +55,34 @@ public class MainActivity extends AppCompatActivity {
         // Кнопка смены языка находится только в карточке профиля.
         UiText.applyMenu(this, bottomNavigation.getMenu());
 
-        // При запуске открываем Ленту
-        openFragment(new FeedFragment());
-        bottomNavigation.setSelectedItemId(R.id.nav_feed);
+        // FragmentManager already restores the current screen on recreation.
+        Fragment restored = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+        if (restored instanceof FavoritesFragment) {
+            currentPage = PAGE_FAVORITES;
+            bottomNavigation.setSelectedItemId(R.id.nav_favorites);
+        } else if (restored instanceof SwipeFragment) {
+            currentPage = PAGE_SWIPE;
+            bottomNavigation.setSelectedItemId(R.id.nav_swipe);
+        } else {
+            if (restored == null) openFragment(new FeedFragment());
+            bottomNavigation.setSelectedItemId(R.id.nav_feed);
+        }
 
         // Нижняя навигация
         bottomNavigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.nav_feed) {
 
-                currentPage = 0;
+                currentPage = PAGE_FEED;
                 openFragment(new FeedFragment());
 
             } else if (item.getItemId() == R.id.nav_swipe) {
 
-                currentPage = 1;
+                currentPage = PAGE_SWIPE;
                 openFragment(new SwipeFragment());
 
             } else if (item.getItemId() == R.id.nav_favorites) {
 
-                currentPage = 2;
+                currentPage = PAGE_FAVORITES;
                 openFragment(new FavoritesFragment());
 
             } else {
@@ -95,15 +104,11 @@ public class MainActivity extends AppCompatActivity {
                                 if (currentPage == PAGE_FAVORITES) {
 
                                     // Избранное → Свайпы
-                                    currentPage = 1;
-
                                     bottomNavigation.setSelectedItemId(R.id.nav_swipe);
 
                                 } else if (currentPage == PAGE_SWIPE) {
 
                                     // Свайпы → Лента
-                                    currentPage = 0;
-
                                     bottomNavigation.setSelectedItemId(R.id.nav_feed);
 
                                 } else {
