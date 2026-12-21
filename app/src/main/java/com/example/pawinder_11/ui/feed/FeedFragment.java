@@ -3,6 +3,7 @@ package com.example.pawinder_11.ui.feed;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -10,7 +11,6 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
-import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -27,6 +27,8 @@ public class FeedFragment extends Fragment {
 
     private ViewPager2 viewPagerFeed;
     private View progressBarFeed;
+    private TextView feedLoadMessage;
+    private View retryFeed;
     private FeedAdapter feedAdapter;
 
     private final List<Pet> petList = new ArrayList<>();
@@ -55,6 +57,10 @@ public class FeedFragment extends Fragment {
         UiText.apply(requireContext(), view);
         viewPagerFeed = view.findViewById(R.id.viewPagerFeed);
         progressBarFeed = view.findViewById(R.id.progressBarFeed);
+        feedLoadMessage = view.findViewById(R.id.feedLoadMessage);
+        retryFeed = view.findViewById(R.id.btnRetryFeed);
+        retryFeed.setOnClickListener(v -> loadNextPage());
+        isLoading = false;
 
         viewPagerFeed.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
 
@@ -69,7 +75,8 @@ public class FeedFragment extends Fragment {
                     public void onPageSelected(int position) {
                         super.onPageSelected(position);
 
-                        if (position >= petList.size() - PREFETCH_THRESHOLD) {
+                        if (retryFeed.getVisibility() != View.VISIBLE
+                                && position >= petList.size() - PREFETCH_THRESHOLD) {
                             loadNextPage();
                         }
                     }
@@ -80,11 +87,14 @@ public class FeedFragment extends Fragment {
 
     private void loadNextPage() {
 
-        if (isLoading || !hasMore || !isAdded()) {
+        View screen = getView();
+        if (isLoading || !hasMore || screen == null) {
             return;
         }
 
         isLoading = true;
+        retryFeed.setVisibility(View.GONE);
+        feedLoadMessage.setVisibility(View.GONE);
 
         // Показываем общий индикатор только при первой загрузке
         if (petList.isEmpty()) {
@@ -119,7 +129,7 @@ public class FeedFragment extends Fragment {
                                     @NonNull Call<List<Pet>> call,
                                     @NonNull Response<List<Pet>> response) {
 
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
 
                                 isLoading = false;
                                 progressBarFeed.setVisibility(View.GONE);
@@ -131,6 +141,8 @@ public class FeedFragment extends Fragment {
                                     // Пустой ответ означает конец списка
                                     if (newPets.isEmpty()) {
                                         hasMore = false;
+                                        if (petList.isEmpty())
+                                            showLoadMessage("Список питомцев пуст", false);
                                         return;
                                     }
 
@@ -159,8 +171,7 @@ public class FeedFragment extends Fragment {
                                     }
 
                                 } else {
-                                    CustomToast.showError(
-                                            requireContext(), "Ошибка сервера: " + response.code());
+                                    handleLoadError("Ошибка сервера", response.code());
                                 }
                             }
 
@@ -168,23 +179,30 @@ public class FeedFragment extends Fragment {
                             public void onFailure(
                                     @NonNull Call<List<Pet>> call, @NonNull Throwable t) {
 
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
 
                                 isLoading = false;
 
                                 Log.e("FeedFragment", "Network error", t);
 
-                                handleLoadError("Ошибка сети: " + t.getMessage());
+                                handleLoadError("Нет связи с сервером");
                             }
                         });
     }
 
     private void handleLoadError(String message) {
+        showLoadMessage(message, true);
+    }
 
-        if (!isAdded()) return;
+    private void handleLoadError(String message, int code) {
+        showLoadMessage(message, true);
+        feedLoadMessage.append(": " + code);
+    }
 
+    private void showLoadMessage(String message, boolean retry) {
         progressBarFeed.setVisibility(View.GONE);
-
-        CustomToast.showError(requireContext(), message);
+        feedLoadMessage.setText(UiText.t(requireContext(), message));
+        feedLoadMessage.setVisibility(View.VISIBLE);
+        retryFeed.setVisibility(retry ? View.VISIBLE : View.GONE);
     }
 }

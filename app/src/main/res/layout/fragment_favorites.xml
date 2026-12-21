@@ -303,6 +303,17 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRetryProfile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Повторить"
+                    android:textAllCaps="false"
+                    android:backgroundTint="@color/pw_button_brown"
+                    android:textColor="@color/white"
+                    android:visibility="gone" />
+
                 <!-- 3. Кнопки внутри карточки -->
                 <LinearLayout
                     android:id="@+id/profileButtons"

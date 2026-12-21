@@ -95,6 +95,8 @@ public final class UiText {
                 "Нет связи с сервером. Проверь подключение к интернету.",
                 "No connection to the server. Check your internet connection.");
         add("Список питомцев пуст", "The pet list is empty");
+        add("Повторить", "Retry");
+        add("Не удалось загрузить питомцев", "Failed to load pets");
         add("Не удалось загрузить избранное", "Failed to load favorites");
         add("Не удалось загрузить профиль", "Failed to load profile");
         add("Не удалось удалить", "Failed to remove");

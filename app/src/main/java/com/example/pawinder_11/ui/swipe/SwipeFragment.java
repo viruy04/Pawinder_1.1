@@ -100,6 +100,10 @@ public class SwipeFragment extends Fragment {
     private View btnSmartMode;
     private TextView tvSwipeEmpty;
     private View btnRestartSwipes;
+    private View btnRetrySwipe;
+    private boolean catalogLoading;
+    private String catalogError;
+    private Runnable retryCatalogPage;
 
     // Настройки и история умного подбора хранятся отдельно для каждого пользователя.
     private static final String SMART_PREFS = "smart_pet_recommendations";
@@ -149,6 +153,10 @@ public class SwipeFragment extends Fragment {
         btnSmartMode = view.findViewById(R.id.btnSmartMode);
         tvSwipeEmpty = view.findViewById(R.id.tvSwipeEmpty);
         btnRestartSwipes = view.findViewById(R.id.btnRestartSwipes);
+        btnRetrySwipe = view.findViewById(R.id.btnRetrySwipe);
+        btnRetrySwipe.setOnClickListener(v -> {
+            if (retryCatalogPage != null) retryCatalogPage.run();
+        });
         currentUserId = SessionManager.getUserId(requireContext());
         smartPrefs = requireContext().getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE);
         smartModeEnabled = smartPrefs.getBoolean(userKey(SMART_ENABLED_KEY), false);
@@ -182,6 +190,8 @@ public class SwipeFragment extends Fragment {
     private void loadPetsFromApi() {
         initialSwipeContentShown = false;
         favoritesLoadedForSwipe = false;
+        catalogError = null;
+        retryCatalogPage = null;
         allPets = new ArrayList<>();
         petList = new ArrayList<>();
         currentIndex = 0;
@@ -192,7 +202,12 @@ public class SwipeFragment extends Fragment {
     }
 
     private void loadPetsPage(int page, Map<String, Pet> collectedPets) {
-        if (!isAdded()) return;
+        View screen = getView();
+        if (screen == null) return;
+        catalogLoading = true;
+        catalogError = null;
+        retryCatalogPage = null;
+        if (petList.isEmpty()) showCurrentPetOrEmpty();
         if (page >= MAX_PET_PAGES) {
             finishLoadingPets(collectedPets);
             Log.w(SWIPE_PAGING_LOG_TAG, "Достигнут защитный предел страниц: " + MAX_PET_PAGES);
@@ -206,7 +221,7 @@ public class SwipeFragment extends Fragment {
                             @Override
                             public void onResponse(
                                     Call<List<Pet>> call, Response<List<Pet>> response) {
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
                                 if (!response.isSuccessful() || response.body() == null) {
                                     Log.e(
                                             SWIPE_PAGING_LOG_TAG,
@@ -214,7 +229,8 @@ public class SwipeFragment extends Fragment {
                                                     + page
                                                     + ": HTTP "
                                                     + response.code());
-                                    finishLoadingPets(collectedPets);
+                                    showCatalogError(
+                                            "Не удалось загрузить питомцев", page, collectedPets);
                                     return;
                                 }
 
@@ -260,28 +276,33 @@ public class SwipeFragment extends Fragment {
                                         SWIPE_PAGING_LOG_TAG,
                                         "Не удалось загрузить страницу " + page,
                                         t);
-                                if (isAdded()) finishLoadingPets(collectedPets);
+                                if (getView() == screen) {
+                                    showCatalogError("Нет связи с сервером", page, collectedPets);
+                                }
                             }
                         });
     }
 
+    private void showCatalogError(String message, int page, Map<String, Pet> collectedPets) {
+        catalogLoading = false;
+        catalogError = message;
+        retryCatalogPage = () -> loadPetsPage(page, collectedPets);
+        if (petList.isEmpty()) showCurrentPetOrEmpty();
+    }
+
     private void finishLoadingPets(Map<String, Pet> collectedPets) {
         if (!isAdded()) return;
+        catalogLoading = false;
         if (!initialSwipeContentShown) {
             allPets = new ArrayList<>(collectedPets.values());
             initialSwipeContentShown = true;
             Log.i(
                     SWIPE_PAGING_LOG_TAG,
                     "Первая карточка будет показана после завершения первой страницы");
-            if (allPets.isEmpty()) {
-                progressBar.setVisibility(View.GONE);
-                if (getContext() != null) {
-                    CustomToast.showError(requireContext(), "Список питомцев пуст");
-                }
-                return;
-            }
             applySwipeFilters();
             loadFavoriteIdsInBackground();
+        } else if (petList.isEmpty()) {
+            showCurrentPetOrEmpty();
         }
         Log.i(SWIPE_PAGING_LOG_TAG, "Всего загружено уникальных питомцев: " + collectedPets.size());
     }
@@ -1015,17 +1036,29 @@ public class SwipeFragment extends Fragment {
 
     private void showCurrentPetOrEmpty() {
         if (petList == null || petList.isEmpty()) {
-            progressBar.setVisibility(View.GONE);
-            contentContainer.setVisibility(View.VISIBLE);
+            progressBar.setVisibility(catalogLoading ? View.VISIBLE : View.GONE);
+            contentContainer.setVisibility(catalogLoading ? View.GONE : View.VISIBLE);
             petCardView.setVisibility(View.GONE);
             View buttons = contentContainer.findViewById(R.id.buttonsLayout);
             if (buttons != null) buttons.setVisibility(View.GONE);
-            tvSwipeEmpty.setText(tr("Питомцы закончились или не подходят под фильтры."));
-            tvSwipeEmpty.setVisibility(View.VISIBLE);
-            if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.VISIBLE);
+            String message =
+                    catalogError != null
+                            ? catalogError
+                            : allPets.isEmpty()
+                                    ? "Список питомцев пуст"
+                                    : "Питомцы закончились или не подходят под фильтры.";
+            tvSwipeEmpty.setTextColor(catalogError == null ? 0xFF666666 : Color.BLACK);
+            tvSwipeEmpty.setText(tr(message));
+            tvSwipeEmpty.setVisibility(catalogLoading ? View.GONE : View.VISIBLE);
+            btnRetrySwipe.setVisibility(catalogError == null ? View.GONE : View.VISIBLE);
+            btnRestartSwipes.setVisibility(
+                    !catalogLoading && catalogError == null && !allPets.isEmpty()
+                            ? View.VISIBLE
+                            : View.GONE);
             return;
         }
         tvSwipeEmpty.setVisibility(View.GONE);
+        btnRetrySwipe.setVisibility(View.GONE);
         if (btnRestartSwipes != null) btnRestartSwipes.setVisibility(View.GONE);
         petCardView.setVisibility(View.VISIBLE);
         View buttons = contentContainer.findViewById(R.id.buttonsLayout);

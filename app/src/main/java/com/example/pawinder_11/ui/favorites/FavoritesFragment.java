@@ -2,6 +2,7 @@ package com.example.pawinder_11.ui.favorites;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.TypedValue;
@@ -54,6 +55,9 @@ public class FavoritesFragment extends Fragment {
     private TextView tvCity;
 
     private Profile profile;
+    private boolean profileLoadFailed;
+    private boolean favoritesLoadFailed;
+    private View retryProfile;
 
     private final int[] avatars = {
         R.drawable.image_1,
@@ -82,11 +86,7 @@ public class FavoritesFragment extends Fragment {
         if (!isAdded() || getView() == null) return;
         UiText.apply(requireContext(), getView());
         updateLanguageButton();
-        if (profile != null) {
-            bindProfile();
-        } else {
-            showProfileLoadingState();
-        }
+        if (profile != null) bindProfile();
         loadFavorites();
     }
 
@@ -144,6 +144,13 @@ public class FavoritesFragment extends Fragment {
         tvEmail = view.findViewById(R.id.tvEmail);
         tvCountry = view.findViewById(R.id.tvCountry);
         tvCity = view.findViewById(R.id.tvCity);
+        retryProfile = view.findViewById(R.id.btnRetryProfile);
+        profileLoadFailed = false;
+        favoritesLoadFailed = false;
+        retryProfile.setOnClickListener(v -> {
+            if (profileLoadFailed) loadProfile();
+            if (favoritesLoadFailed) loadFavorites();
+        });
 
         tvNickname.setText(SessionManager.getNickname(requireContext()));
 
@@ -188,9 +195,13 @@ public class FavoritesFragment extends Fragment {
     // ---------- Избранное ----------
 
     private void loadFavorites() {
+        View screen = getView();
+        if (screen == null) return;
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
+        favoritesLoadFailed = false;
+        updateRetryProfile();
         showFavoritesMessage(tr(MSG_LOADING));
         ApiClient.getApi()
                 .getFavorites(userId)
@@ -199,11 +210,11 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onResponse(
                                     Call<List<Pet>> call, Response<List<Pet>> response) {
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
                                 if (response.isSuccessful() && response.body() != null) {
                                     renderFavorites(response.body());
                                 } else {
-                                    showFavoritesMessage(
+                                    showFavoritesLoadError(
                                             tr("Не удалось загрузить избранное")
                                                     + ": "
                                                     + response.code());
@@ -212,10 +223,21 @@ public class FavoritesFragment extends Fragment {
 
                             @Override
                             public void onFailure(Call<List<Pet>> call, Throwable t) {
-                                if (!isAdded()) return;
-                                showFavoritesMessage(tr(MSG_NO_CONNECTION));
+                                if (getView() == screen)
+                                    showFavoritesLoadError(tr(MSG_NO_CONNECTION));
                             }
                         });
+    }
+
+    private void showFavoritesLoadError(String message) {
+        showFavoritesMessage(message).setTextColor(Color.BLACK);
+        favoritesLoadFailed = true;
+        updateRetryProfile();
+    }
+
+    private void updateRetryProfile() {
+        retryProfile.setVisibility(
+                profileLoadFailed || favoritesLoadFailed ? View.VISIBLE : View.GONE);
     }
 
     private void renderFavorites(List<Pet> favorites) {
@@ -325,18 +347,21 @@ public class FavoritesFragment extends Fragment {
                         });
     }
 
-    private void showFavoritesMessage(String text) {
+    private TextView showFavoritesMessage(String text) {
         favoritesList.removeAllViews();
         TextView message = new TextView(requireContext());
         message.setText(text);
         message.setTextColor(0xFF555555);
         message.setTextSize(16);
         favoritesList.addView(message);
+        return message;
     }
 
     // ---------- Профиль ----------
 
     private void showProfileLoadingState() {
+        profileLoadFailed = false;
+        updateRetryProfile();
         tvName.setText(tr(MSG_LOADING));
         tvSurname.setText("");
         tvEmail.setText(tr(MSG_LOADING));
@@ -344,8 +369,10 @@ public class FavoritesFragment extends Fragment {
         tvCity.setText("");
     }
 
-    private void showProfileErrorState(String message) {
-        tvName.setText(message);
+    private void showProfileErrorState() {
+        profileLoadFailed = true;
+        updateRetryProfile();
+        tvName.setText("—");
         tvSurname.setText("");
         tvEmail.setText("—");
         tvCountry.setText("—");
@@ -353,6 +380,7 @@ public class FavoritesFragment extends Fragment {
     }
 
     private void loadProfile() {
+        View screen = getView();
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
@@ -364,24 +392,19 @@ public class FavoritesFragment extends Fragment {
                         new Callback<Profile>() {
                             @Override
                             public void onResponse(Call<Profile> call, Response<Profile> response) {
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
                                 if (response.isSuccessful() && response.body() != null) {
                                     profile = response.body();
                                     bindProfile();
                                 } else {
-                                    showProfileErrorState(tr("Не удалось загрузить"));
-                                    showErrorToast(
-                                            tr("Не удалось загрузить профиль")
-                                                    + ": "
-                                                    + response.code());
+                                    showProfileErrorState();
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
-                                if (!isAdded()) return;
-                                showProfileErrorState(tr(MSG_NO_CONNECTION));
-                                showErrorToast(MSG_NO_CONNECTION);
+                                if (getView() != screen) return;
+                                showProfileErrorState();
                             }
                         });
     }
