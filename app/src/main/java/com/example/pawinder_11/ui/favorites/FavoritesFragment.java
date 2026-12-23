@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
+import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Avatar;
@@ -414,9 +415,19 @@ public class FavoritesFragment extends Fragment {
                 orDefault(profile.getNickname(), SessionManager.getNickname(requireContext())));
 
         int localAvatarId = SessionManager.getAvatarId(requireContext());
-        Integer effectiveAvatarId =
-                localAvatarId != -1 ? Integer.valueOf(localAvatarId) : profile.getIdAvatar();
-        avatar.setImageResource(resolveAvatarResource(profile.getAvatar(), effectiveAvatarId));
+        Integer profileAvatarId = profile.getIdAvatar();
+        Integer effectiveAvatarId = AvatarSelection.effectiveId(localAvatarId, profileAvatarId);
+        int avatarResource = resolveAvatarResource(profile.getAvatar(), effectiveAvatarId);
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                    AVATAR_LOG_TAG,
+                    AvatarSelection.diagnostic(
+                            localAvatarId,
+                            profileAvatarId,
+                            effectiveAvatarId,
+                            avatarResource == R.drawable.image_def));
+        }
+        avatar.setImageResource(avatarResource);
 
         String name = profile.getName();
         String surname = profile.getSurname();
