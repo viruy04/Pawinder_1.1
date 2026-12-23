@@ -23,6 +23,11 @@ if (!validServerUrl || !serverBaseUrl.endsWith("/")) {
     )
 }
 
+val packageVersionCode = providers.gradleProperty("pawinder.versionCode").orElse("1").get().toInt()
+require(packageVersionCode > 0) { "pawinder.versionCode must be positive" }
+val packageVersionName = providers.gradleProperty("pawinder.versionName").orElse("1.0").get()
+require(packageVersionName.matches(Regex("[0-9]+(\\.[0-9]+)*"))) { "Invalid pawinder.versionName" }
+
 val hasGitMetadata = rootProject.file(".git").exists()
 val gitSha = if (hasGitMetadata) {
     providers.exec {
@@ -57,8 +62,8 @@ android {
 
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = packageVersionCode
+        versionName = packageVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -132,7 +137,7 @@ tasks.register<Pmd>("pmdMain") {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("Pawinder-v1.0-${variant.name}.apk")
+            output.outputFileName.set("Pawinder-v${packageVersionName}-${variant.name}.apk")
         }
     }
 }

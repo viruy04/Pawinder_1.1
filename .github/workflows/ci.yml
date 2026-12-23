@@ -114,7 +114,30 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/output-metadata.json
+          if-no-files-found: error
+
+  # Package installation materials and integrity checksum after build.
+  package-debug:
+    name: Пакет поставки Debug
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-apk
+          path: incoming
+      - name: Формирование пакета поставки
+        shell: pwsh
+        run: ./scripts/package-debug.ps1 -InputDirectory incoming -OutputDirectory delivery -Revision "${{ github.sha }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-package
+          path: delivery/Pawinder-debug-package.zip
+          if-no-files-found: error
 
   # 4. Проверка на случайно слитые ключи/пароли
   secrets-scan:
@@ -135,7 +158,7 @@ jobs:
   release:
     name: Создание GitHub Release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [unit-tests, lint, build, secrets-scan]
+    needs: [unit-tests, lint, build, secrets-scan, package-debug]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -146,8 +169,16 @@ jobs:
           name: app-debug-apk
           path: apk
 
+      - name: Скачивание пакета поставки
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug-package
+          path: delivery
+
       - name: Публикация релиза на GitHub
         uses: softprops/action-gh-release@v2
         with:
-          files: apk/*.apk
+          files: |
+            apk/*.apk
+            delivery/*.zip
           generate_release_notes: true

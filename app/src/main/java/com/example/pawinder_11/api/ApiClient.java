@@ -1,5 +1,6 @@
 package com.example.pawinder_11.api;
 
+import com.example.pawinder_11.BuildConfig;
 import java.util.concurrent.TimeUnit;
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
@@ -11,7 +12,7 @@ public class ApiClient {
     // private static final String BASE_URL = "http://192.168.99.108:8080/";
     // у кафтана 172
     // private static final String BASE_URL = "http://172.25.25.137:8080/";
-    private static final String BASE_URL = "https://pawinder-server.onrender.com/";
+    private static final String BASE_URL = BuildConfig.SERVER_BASE_URL;
     private static Retrofit retrofit;
 
     public static PawinderApi getApi() {
