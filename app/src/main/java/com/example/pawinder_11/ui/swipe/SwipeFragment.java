@@ -187,6 +187,8 @@ public class SwipeFragment extends Fragment {
         loadPetsFromApi();
     }
 
+    // Clear the previous error and retry action when starting a fresh catalog.
+    @SuppressWarnings("PMD.NullAssignment")
     private void loadPetsFromApi() {
         initialSwipeContentShown = false;
         favoritesLoadedForSwipe = false;
@@ -201,6 +203,8 @@ public class SwipeFragment extends Fragment {
         loadPetsPage(0, collectedPets);
     }
 
+    // Clear stale error and retry state before requesting the next page.
+    @SuppressWarnings("PMD.NullAssignment")
     private void loadPetsPage(int page, Map<String, Pet> collectedPets) {
         View screen = getView();
         if (screen == null) return;

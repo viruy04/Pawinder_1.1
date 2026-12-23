@@ -139,6 +139,8 @@ public class EditProfileDialog extends DialogFragment {
     }
 
     @Override
+    // Release view and request references when the dialog is destroyed.
+    @SuppressWarnings("PMD.NullAssignment")
     public void onDestroyView() {
         if (countriesCall != null) countriesCall.cancel();
         if (citiesCall != null) citiesCall.cancel();
@@ -194,6 +196,8 @@ public class EditProfileDialog extends DialogFragment {
                 });
     }
 
+    // Invalidate the cancelled call so late responses cannot update the new selection.
+    @SuppressWarnings("PMD.NullAssignment")
     private void loadCities() {
         if (citiesCall != null) citiesCall.cancel();
         citiesCall = null;
