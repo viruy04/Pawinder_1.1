@@ -11,7 +11,10 @@ public class AlternativeFeedLogic implements FeedLogicContract {
         }
 
         String url = photoUrl.trim();
-        return url.startsWith("/") ? baseUrl + url : url;
+        if (url.startsWith("/")) {
+            return baseUrl.endsWith("/") ? baseUrl + url.substring(1) : baseUrl + url;
+        }
+        return url;
     }
 
     @Override

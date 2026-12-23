@@ -23,11 +23,16 @@ if (!validServerUrl || !serverBaseUrl.endsWith("/")) {
     )
 }
 
-val gitSha = providers.exec {
-    commandLine("git", "rev-parse", "--short=8", "HEAD")
-}.standardOutput.asText.get().trim()
+val hasGitMetadata = rootProject.file(".git").exists()
+val gitSha = if (hasGitMetadata) {
+    providers.exec {
+        workingDir(rootProject.projectDir)
+        commandLine("git", "rev-parse", "--short=8", "HEAD")
+    }.standardOutput.asText.get().trim()
+} else "unknown"
 
-val gitDirty = providers.exec {
+val gitDirty = hasGitMetadata && providers.exec {
+    workingDir(rootProject.projectDir)
     commandLine("git", "status", "--porcelain")
 }.standardOutput.asText.get().trim().isNotEmpty()
 
