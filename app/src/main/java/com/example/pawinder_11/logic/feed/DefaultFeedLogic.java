@@ -17,7 +17,7 @@ public class DefaultFeedLogic implements FeedLogicContract {
         }
 
         if (url.startsWith("/")) {
-            return baseUrl + url;
+            return baseUrl.endsWith("/") ? baseUrl + url.substring(1) : baseUrl + url;
         }
 
         return url;

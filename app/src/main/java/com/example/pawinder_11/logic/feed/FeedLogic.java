@@ -16,9 +16,10 @@ public final class FeedLogic {
     private FeedLogic() {}
 
     /**
-     * Адрес фото для загрузки. Предусловие: baseUrl задан без завершающего символа "/". null или
+     * Адрес фото для загрузки. baseUrl допускается с завершающим символом "/" и без него. null или
      * пустая (после trim) строка -> null (нужна заглушка); строка, начинающаяся с "/" (после trim)
-     * -> baseUrl + строка; иначе строка возвращается без изменений (после trim).
+     * -> baseUrl + строка с одним разделяющим "/"; иначе строка возвращается без изменений (после
+     * trim).
      */
     public static String resolvePhotoUrl(String photoUrl, String baseUrl) {
         if (photoUrl == null) {
@@ -29,7 +30,7 @@ public final class FeedLogic {
             return null;
         }
         if (url.startsWith("/")) {
-            return baseUrl + url;
+            return baseUrl.endsWith("/") ? baseUrl + url.substring(1) : baseUrl + url;
         }
         return url;
     }
