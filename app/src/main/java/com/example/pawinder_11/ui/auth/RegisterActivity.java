@@ -19,6 +19,7 @@ import com.example.pawinder_11.utils.PasswordValidator;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -35,6 +36,8 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etPassword;
     private EditText etPasswordRepeat;
     private MaterialButton btnRegister;
+    private TextInputLayout passwordInput;
+    private TextInputLayout passwordRepeatInput;
 
     private View loadingOverlay;
     private RegistrationViewModel registration;
@@ -56,6 +59,11 @@ public class RegisterActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
         etPasswordRepeat = findViewById(R.id.etPasswordRepeat);
+        passwordInput = findViewById(R.id.passwordInput);
+        passwordRepeatInput = findViewById(R.id.passwordRepeatInput);
+        passwordInput.setEndIconContentDescription(UiText.t(this, "Показать или скрыть пароль"));
+        passwordRepeatInput.setEndIconContentDescription(
+                UiText.t(this, "Показать или скрыть повтор пароля"));
         btnRegister = findViewById(R.id.btnRegister);
         loadingOverlay = findViewById(R.id.loadingOverlay);
         MaterialButton btnBack = findViewById(R.id.btnBack);
@@ -131,8 +139,8 @@ public class RegisterActivity extends AppCompatActivity {
         btnRegister.setEnabled(!loading);
         etLogin.setEnabled(!loading);
         etEmail.setEnabled(!loading);
-        etPassword.setEnabled(!loading);
-        etPasswordRepeat.setEnabled(!loading);
+        passwordInput.setEnabled(!loading);
+        passwordRepeatInput.setEnabled(!loading);
         loadingOverlay.setVisibility(loading ? View.VISIBLE : View.GONE);
         if (loading) {
             View focused = getCurrentFocus();

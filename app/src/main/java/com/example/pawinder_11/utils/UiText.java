@@ -182,6 +182,8 @@ public final class UiText {
         add("Регистрация", "Sign up");
         addOneWay("Почта", "Email");
         add("Повторите пароль", "Repeat password");
+        add("Показать или скрыть пароль", "Show or hide password");
+        add("Показать или скрыть повтор пароля", "Show or hide repeated password");
         add("Зарегистрироваться", "Create account");
         add("Создаём профиль…", "Creating profile…");
         add("Введите логин", "Enter your login");
