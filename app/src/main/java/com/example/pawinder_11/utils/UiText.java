@@ -71,6 +71,8 @@ public final class UiText {
         add("Отмена", "Cancel");
         add("Имя", "First name");
         add("Фамилия", "Last name");
+        add("Страна", "Country");
+        add("Город", "City");
         add("— страна не выбрана —", "— no country selected —");
         add("— город не выбран —", "— no city selected —");
         add("Пожалуйста, выберите город", "Please select a city");

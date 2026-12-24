@@ -18,7 +18,7 @@ public class ApiClient {
 
     private static final String SESSION_COOKIE = "JSESSIONID";
     // мой домашний
-    //private static final String BASE_URL = "http://192.168.99.108:8080/";
+    // private static final String BASE_URL = "http://192.168.99.108:8080/";
     // у кафтана 172
     // private static final String BASE_URL = "http://172.25.25.137:8080/";
     private static final String BASE_URL = "https://pawinder-server.onrender.com/";
