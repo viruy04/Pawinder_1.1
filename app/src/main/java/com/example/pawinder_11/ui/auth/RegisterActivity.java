@@ -5,22 +5,20 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Patterns;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import com.example.pawinder_11.R;
-import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.RegisterRequest;
-import com.example.pawinder_11.model.User;
 import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.PasswordValidator;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.UiText;
 import com.google.android.material.button.MaterialButton;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -38,6 +36,9 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etPasswordRepeat;
     private MaterialButton btnRegister;
 
+    private View loadingOverlay;
+    private RegistrationViewModel registration;
+    private TextView tvPasswordError;
     private TextView tvCriterionLength;
     private TextView tvCriterionUppercase;
     private TextView tvCriterionDigit;
@@ -56,8 +57,10 @@ public class RegisterActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         etPasswordRepeat = findViewById(R.id.etPasswordRepeat);
         btnRegister = findViewById(R.id.btnRegister);
+        loadingOverlay = findViewById(R.id.loadingOverlay);
         MaterialButton btnBack = findViewById(R.id.btnBack);
 
+        tvPasswordError = findViewById(R.id.tvPasswordError);
         tvCriterionLength = findViewById(R.id.tvCriterionLength);
         tvCriterionUppercase = findViewById(R.id.tvCriterionUppercase);
         tvCriterionDigit = findViewById(R.id.tvCriterionDigit);
@@ -73,6 +76,7 @@ public class RegisterActivity extends AppCompatActivity {
 
                     @Override
                     public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        tvPasswordError.setVisibility(View.GONE);
                         updatePasswordCriteria(s.toString(), false);
                     }
 
@@ -84,9 +88,13 @@ public class RegisterActivity extends AppCompatActivity {
 
         btnBack.setOnClickListener(v -> finish());
         btnRegister.setOnClickListener(v -> attemptRegister());
+        registration = new ViewModelProvider(this).get(RegistrationViewModel.class);
+        setLoading(registration.isLoading());
+        registration.getState().observe(this, this::renderRegistration);
     }
 
     private void attemptRegister() {
+        if (registration.isLoading()) return;
         String nickname = etLogin.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
@@ -106,7 +114,9 @@ public class RegisterActivity extends AppCompatActivity {
         }
         if (!PasswordValidator.isValid(password)) {
             updatePasswordCriteria(password, true);
-            etPassword.setError(UiText.t(this, "Пароль не соответствует всем требованиям"));
+            tvPasswordError.setText(UiText.t(this, "Пароль не соответствует всем требованиям"));
+            tvPasswordError.setVisibility(View.VISIBLE);
+            etPassword.requestFocus();
             return;
         }
         if (!password.equals(repeat)) {
@@ -114,39 +124,46 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        btnRegister.setEnabled(false);
+        registration.register(new RegisterRequest(nickname, email, password));
+    }
 
-        ApiClient.getApi()
-                .register(new RegisterRequest(nickname, email, password))
-                .enqueue(
-                        new Callback<User>() {
-                            @Override
-                            public void onResponse(Call<User> call, Response<User> response) {
-                                btnRegister.setEnabled(true);
-                                if (response.isSuccessful() && response.body() != null) {
-                                    SessionManager.save(RegisterActivity.this, response.body());
-                                    Intent intent =
-                                            new Intent(RegisterActivity.this, MainActivity.class);
-                                    intent.addFlags(
-                                            Intent.FLAG_ACTIVITY_NEW_TASK
-                                                    | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                                    startActivity(intent);
-                                    finish();
-                                } else if (response.code() == HTTP_CONFLICT) {
-                                    toast("Логин или почта уже заняты");
-                                } else if (response.code() == HTTP_BAD_REQUEST) {
-                                    toast("Проверьте введённые данные");
-                                } else {
-                                    toast("Ошибка сервера: " + response.code());
-                                }
-                            }
+    private void setLoading(boolean loading) {
+        btnRegister.setEnabled(!loading);
+        etLogin.setEnabled(!loading);
+        etEmail.setEnabled(!loading);
+        etPassword.setEnabled(!loading);
+        etPasswordRepeat.setEnabled(!loading);
+        loadingOverlay.setVisibility(loading ? View.VISIBLE : View.GONE);
+        if (loading) {
+            View focused = getCurrentFocus();
+            InputMethodManager keyboard = getSystemService(InputMethodManager.class);
+            if (focused != null && keyboard != null)
+                keyboard.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+        }
+    }
 
-                            @Override
-                            public void onFailure(Call<User> call, Throwable t) {
-                                btnRegister.setEnabled(true);
-                                toast("Нет связи с сервером");
-                            }
-                        });
+    private void renderRegistration(RegistrationViewModel.State state) {
+        setLoading(state.phase == RegistrationViewModel.Phase.LOADING);
+        if (state.phase == RegistrationViewModel.Phase.IDLE
+                || state.phase == RegistrationViewModel.Phase.LOADING
+                || isFinishing()
+                || isDestroyed()) return;
+        registration.consumeResult();
+        if (state.phase == RegistrationViewModel.Phase.SUCCESS) {
+            SessionManager.save(this, state.user);
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        } else if (state.errorCode == HTTP_CONFLICT) {
+            toast("Логин или почта уже заняты");
+        } else if (state.errorCode == HTTP_BAD_REQUEST) {
+            toast("Проверьте введённые данные");
+        } else if (state.errorCode == RegistrationViewModel.NETWORK_ERROR) {
+            toast("Нет связи с сервером");
+        } else {
+            toast("Ошибка сервера: " + state.errorCode);
+        }
     }
 
     private void updatePasswordCriteria(String password, boolean showErrorHighlights) {
@@ -157,7 +174,7 @@ public class RegisterActivity extends AppCompatActivity {
         boolean okNoSpaces = PasswordValidator.hasNoSpaces(password);
         boolean okFirstChar = PasswordValidator.startsWithLetterOrDigit(password);
 
-        setCriterionState(tvCriterionLength, okLength, "От 8 символов", showErrorHighlights);
+        setCriterionState(tvCriterionLength, okLength, "От 8 до 45 символов", showErrorHighlights);
         setCriterionState(tvCriterionUppercase, okUpper, "Заглавная буква", showErrorHighlights);
         setCriterionState(tvCriterionDigit, okDigit, "Цифра", showErrorHighlights);
         setCriterionState(tvCriterionSymbol, okSymbol, "Спецсимвол (!@#...)", showErrorHighlights);

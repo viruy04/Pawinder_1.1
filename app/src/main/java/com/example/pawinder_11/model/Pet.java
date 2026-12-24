@@ -104,6 +104,13 @@ public class Pet {
     }
 
     public static class Shelter {
+        @SerializedName("phone")
+        private String phone;
+
+        public String getPhone() {
+            return phone;
+        }
+
         @SerializedName("name")
         private String name;
 

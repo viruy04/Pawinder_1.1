@@ -18,10 +18,11 @@ import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.utils.PetAge;
+import com.example.pawinder_11.utils.PlaceText;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.example.pawinder_11.utils.UiText;
 import java.time.LocalDate;
-import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
@@ -31,14 +32,6 @@ import retrofit2.Response;
 
 public class PetDetailsActivity extends AppCompatActivity {
     public static final String EXTRA_PET_ID = "pet_id";
-
-    private static final int PLURAL_TEEN_START = 10;
-    private static final int PLURAL_TEEN_END = 20;
-    private static final int PLURAL_FEW_START = 1;
-    private static final int PLURAL_FEW_END = 5;
-    private static final int PLURAL_ONE_ENDING = 1;
-    private static final int LAST_TWO_DIGITS_BASE = 100;
-    private static final int LAST_DIGIT_BASE = 10;
 
     private ImageView photo;
     private ProgressBar progress;
@@ -124,14 +117,18 @@ public class PetDetailsActivity extends AppCompatActivity {
         translateInto(name, valueOr(pet.getName(), tr("Без имени")));
 
         String subtitleText = valueOr(pet.getBreed(), tr("Порода не указана"));
+        String location = "";
         Pet.Shelter shelter = pet.getShelter();
+        String phone = shelter == null ? null : shelter.getPhone();
+        TextView contact = findViewById(R.id.tvPetDetailsContact);
+        contact.setText(valueOr(phone, tr("Контакты не указаны")));
         if (shelter != null && shelter.getCity() != null) {
             String cityName = shelter.getCity().getName();
             if (cityName != null && !cityName.isBlank()) {
-                subtitleText += " · " + cityName;
+                location = " · " + PlaceText.display(this, cityName);
             }
         }
-        translateInto(subtitle, subtitleText);
+        translateInto(subtitle, subtitleText, location);
         translateInto(
                 type,
                 pet.getType() == null
@@ -145,7 +142,7 @@ public class PetDetailsActivity extends AppCompatActivity {
                         : valueOr(pet.getSex().getSexName(), tr("Не указан")));
 
         birthday.setText(formatBirthday(pet.getBirthday()));
-        age.setText(formatAge(pet.getBirthday()));
+        age.setText(PetAge.format(this, pet.getBirthday()));
         translateInto(activity, valueOr(pet.getActivityLevel(), tr("Не указана")));
 
         translateInto(
@@ -238,15 +235,19 @@ public class PetDetailsActivity extends AppCompatActivity {
     }
 
     private void translateInto(TextView view, String sourceText) {
-        view.setText(sourceText);
-        TranslationManager.translateText(
+        translateInto(view, sourceText, "");
+    }
+
+    private void translateInto(TextView view, String sourceText, String suffix) {
+        view.setText(TranslationManager.initialText(this, sourceText) + suffix);
+        TranslationManager.translateForDisplay(
                 this,
                 sourceText,
                 new TranslationManager.TranslationCallback() {
                     @Override
                     public void onSuccess(String translatedText) {
                         if (!isFinishing() && !isDestroyed()) {
-                            view.setText(translatedText);
+                            view.setText(translatedText + suffix);
                         }
                     }
 
@@ -267,55 +268,6 @@ public class PetDetailsActivity extends AppCompatActivity {
         } catch (DateTimeParseException ex) {
             return birthdayValue;
         }
-    }
-
-    private String formatAge(String birthdayValue) {
-        if (birthdayValue == null || birthdayValue.trim().isEmpty()) {
-            return tr("Возраст не указан");
-        }
-        try {
-            LocalDate birthDate = LocalDate.parse(birthdayValue.trim());
-            LocalDate today = LocalDate.now();
-            if (birthDate.isAfter(today)) {
-                return tr("Дата рождения указана некорректно");
-            }
-
-            Period agePeriod = Period.between(birthDate, today);
-            int years = agePeriod.getYears();
-            int months = agePeriod.getMonths();
-
-            if (UiText.isEnglish(this)) {
-                if (years == 0 && months == 0) return tr("Меньше месяца");
-                if (years == 0) return months + (months == 1 ? " month" : " months");
-                String y = years + (years == 1 ? " year" : " years");
-                if (months == 0) return y;
-                return y + " " + months + (months == 1 ? " month" : " months");
-            }
-
-            if (years == 0 && months == 0) return "Меньше месяца";
-            if (years == 0) {
-                return months + " " + plural(months, "месяц", "месяца", "месяцев");
-            }
-            if (months == 0) return years + " " + plural(years, "год", "года", "лет");
-            return years
-                    + " "
-                    + plural(years, "год", "года", "лет")
-                    + " "
-                    + months
-                    + " "
-                    + plural(months, "месяц", "месяца", "месяцев");
-        } catch (DateTimeParseException ex) {
-            return tr("Возраст не удалось определить");
-        }
-    }
-
-    private String plural(int number, String one, String few, String many) {
-        int n = Math.abs(number) % LAST_TWO_DIGITS_BASE;
-        int n1 = n % LAST_DIGIT_BASE;
-        if (n > PLURAL_TEEN_START && n < PLURAL_TEEN_END) return many;
-        if (n1 > PLURAL_FEW_START && n1 < PLURAL_FEW_END) return few;
-        if (n1 == PLURAL_ONE_ENDING) return one;
-        return many;
     }
 
     private String valueOr(String value, String fallback) {

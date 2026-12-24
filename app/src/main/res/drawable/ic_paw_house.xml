@@ -1,6 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:tint="?attr/colorControlNormal">
-    <!--  Roof silhouette (open gable roof with hanging edges)  -->
-    <path android:fillColor="@color/white" android:pathData=" M12,2.4 L21.6,10.6 L18.9,10.6 L12,5.4 L5.1,10.6 L2.4,10.6 Z M2.4,10.6 L4.6,10.6 L4.0,16.4 L2.0,16.4 Z M19.4,10.6 L21.6,10.6 L22.0,16.4 L20.0,16.4 Z"/>
-    <!--  Paw print  -->
-    <path android:fillColor="@color/white" android:pathData=" M12,13.1 m-3.1,2.25 a3.1,2.25 0,1 1,6.2 0 a3.1,2.25 0,1 1,-6.2 0 Z M8.7,10.15 m-1.05,1.65 a1.05,1.65 0,1 1,2.1 0 a1.05,1.65 0,1 1,-2.1 0 Z M10.9,8.65 m-1.05,1.65 a1.05,1.65 0,1 1,2.1 0 a1.05,1.65 0,1 1,-2.1 0 Z M13.1,8.65 m-1.05,1.65 a1.05,1.65 0,1 1,2.1 0 a1.05,1.65 0,1 1,-2.1 0 Z M15.3,10.15 m-1.05,1.65 a1.05,1.65 0,1 1,2.1 0 a1.05,1.65 0,1 1,-2.1 0 Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48"
+    android:tint="?attr/colorControlNormal">
+    <path android:fillColor="#00000000" android:strokeColor="@color/white" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5,22 L22.4,6.1 Q24,4.6 25.6,6.1 L43,22" />
+    <path android:fillColor="#00000000" android:strokeColor="@color/white" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M10,18.3 L10,37.5 Q10,41 13.5,41 L34.5,41 Q38,41 38,37.5 L38,18.3" />
+    <path android:fillColor="@color/white" android:pathData="M24,27.1 C21.4,27.1 20.6,29.3 18.5,31.2 C16.8,32.7 16.3,34.4 17.1,35.9 C18,37.7 19.9,38.2 21.7,37.5 C22.7,37.1 23.3,36.8 24,36.8 C24.7,36.8 25.3,37.1 26.3,37.5 C28.1,38.2 30,37.7 30.9,35.9 C31.7,34.4 31.2,32.7 29.5,31.2 C27.4,29.3 26.6,27.1 24,27.1 Z M17.571,24.647 C18.323,26.123 18.095,27.746 17.062,28.273 C16.029,28.800 14.581,28.030 13.829,26.553 C13.077,25.077 13.305,23.454 14.338,22.927 C15.371,22.400 16.819,23.170 17.571,24.647 Z M22.710,21.690 C23.048,23.425 22.376,25.015 21.211,25.241 C20.045,25.468 18.827,24.245 18.490,22.510 C18.152,20.775 18.824,19.185 19.989,18.959 C21.155,18.732 22.373,19.955 22.710,21.690 Z M29.510,22.510 C29.173,24.245 27.955,25.468 26.789,25.241 C25.624,25.015 24.952,23.425 25.290,21.690 C25.627,19.955 26.845,18.732 28.011,18.959 C29.176,19.185 29.848,20.775 29.510,22.510 Z M34.171,26.553 C33.419,28.030 31.971,28.800 30.938,28.273 C29.905,27.746 29.677,26.123 30.429,24.647 C31.181,23.170 32.629,22.400 33.662,22.927 C34.695,23.454 34.923,25.077 34.171,26.553 Z" />
 </vector>

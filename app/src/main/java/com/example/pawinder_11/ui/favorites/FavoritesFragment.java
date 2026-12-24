@@ -34,6 +34,8 @@ import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.LanguageManager;
+import com.example.pawinder_11.utils.PlaceText;
+import com.example.pawinder_11.utils.ProfileName;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.example.pawinder_11.utils.UiText;
@@ -240,7 +242,7 @@ public class FavoritesFragment extends Fragment {
             ImageView ivFavPhoto = item.findViewById(R.id.ivFavPhoto);
             View btnFavRemove = item.findViewById(R.id.btnFavRemove);
 
-            tvFavName.setText(pet.getName());
+            tvFavName.setText(TranslationManager.initialText(requireContext(), pet.getName()));
 
             Pet.Shelter shelter = pet.getShelter();
             StringBuilder shelterInfo = new StringBuilder();
@@ -248,19 +250,23 @@ public class FavoritesFragment extends Fragment {
                 if (shelter.getCity() != null
                         && shelter.getCity().getName() != null
                         && !shelter.getCity().getName().isBlank()) {
-                    shelterInfo.append(shelter.getCity().getName());
+                    shelterInfo.append(
+                            PlaceText.display(requireContext(), shelter.getCity().getName()));
                 }
                 if (shelter.getName() != null && !shelter.getName().isBlank()) {
                     if (shelterInfo.length() > 0) {
                         shelterInfo.append(" · ");
                     }
-                    shelterInfo.append(shelter.getName());
+                    shelterInfo.append(PlaceText.display(requireContext(), shelter.getName()));
                 }
                 if (shelter.getAddress() != null && !shelter.getAddress().isBlank()) {
                     if (shelterInfo.length() > 0) {
                         shelterInfo.append("\n");
                     }
-                    shelterInfo.append("Адрес: ").append(shelter.getAddress());
+                    shelterInfo
+                            .append(tr("Адрес"))
+                            .append(": ")
+                            .append(PlaceText.display(requireContext(), shelter.getAddress()));
                 }
             }
             if (shelterInfo.length() > 0) {
@@ -270,7 +276,7 @@ public class FavoritesFragment extends Fragment {
                 tvFavShelterInfo.setVisibility(View.GONE);
             }
 
-            TranslationManager.translateText(
+            TranslationManager.translateForDisplay(
                     requireContext(),
                     pet.getName(),
                     new TranslationManager.TranslationCallback() {
@@ -639,8 +645,16 @@ public class FavoritesFragment extends Fragment {
                                     ? cities.get(cityPos - 1).getId()
                                     : null;
 
-                    saveProfile(
-                            etName.getText().toString(), etSurname.getText().toString(), idCity);
+                    String name = ProfileName.normalize(etName.getText().toString());
+                    if (!ProfileName.valid(name)) {
+                        etName.setError(
+                                UiText.t(
+                                        requireContext(),
+                                        "Имя: от 1 до 45 букв. Между буквами допустимы пробел, дефис и апостроф."));
+                        etName.requestFocus();
+                        return;
+                    }
+                    saveProfile(name, etSurname.getText().toString(), idCity);
 
                     dialog.dismiss();
                 });

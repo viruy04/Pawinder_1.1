@@ -16,6 +16,15 @@ public class PasswordValidatorTest {
     }
 
     @Test
+    public void lengthsSevenEightFortyFiveAndFortySix() {
+        String base = "Pa!2345";
+        assertFalse(PasswordValidator.isValid(base));
+        assertTrue(PasswordValidator.isValid(base + "x"));
+        assertTrue(PasswordValidator.isValid(base + "x".repeat(38)));
+        assertFalse(PasswordValidator.isValid(base + "x".repeat(39)));
+    }
+
+    @Test
     public void testMinLength() {
         assertFalse(PasswordValidator.hasMinLength("Pass1!"));
         assertTrue(PasswordValidator.hasMinLength("Password1!"));

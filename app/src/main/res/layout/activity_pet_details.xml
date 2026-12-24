@@ -148,6 +148,13 @@
                     android:id="@+id/tvPetDetailsBirthday"
                     style="@style/PetBodyText"
                     android:text="Дата рождения" />
+                <TextView
+                    style="@style/PetSectionTitle"
+                    android:text="Контакты приюта" />
+                <TextView
+                    android:id="@+id/tvPetDetailsContact"
+                    style="@style/PetBodyText"
+                    android:textIsSelectable="true" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

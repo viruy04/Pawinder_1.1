@@ -51,7 +51,7 @@
             android:layout_gravity="bottom"
             android:background="@drawable/bg_feed_gradient" />
 
-        <!-- Имя питомца снизу (никакого описания и породы) -->
+        <!-- Кличка, возраст и короткое описание из ответа API -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -68,6 +68,21 @@
                 android:textStyle="bold"
                 android:text="Имя" />
 
+            <TextView
+                android:id="@+id/tvFeedAge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@android:color/white"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/tvFeedDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textColor="@android:color/white"
+                android:textSize="16sp" />
         </LinearLayout>
 
     </FrameLayout>

@@ -14,8 +14,9 @@ public class MyMemoryClient {
         if (retrofit == null) {
             OkHttpClient client =
                     new OkHttpClient.Builder()
-                            .connectTimeout(15, TimeUnit.SECONDS)
-                            .readTimeout(15, TimeUnit.SECONDS)
+                            .callTimeout(10, TimeUnit.SECONDS)
+                            .connectTimeout(10, TimeUnit.SECONDS)
+                            .readTimeout(10, TimeUnit.SECONDS)
                             .addInterceptor(chain -> {
                                 Request original = chain.request();
                                 Request request =

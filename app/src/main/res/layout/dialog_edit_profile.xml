@@ -15,7 +15,7 @@
         android:textColor="@color/pw_input_text"
         android:textColorHint="@color/pw_input_hint"
         android:inputType="textPersonName|textCapWords"
-        android:maxLength="45" />
+        android:singleLine="true" />
 
     <EditText
         android:id="@+id/etSurname"
