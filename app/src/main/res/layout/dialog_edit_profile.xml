@@ -1,48 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:layout_height="wrap_content">
 
-    <EditText
-        android:id="@+id/etName"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Имя"
-        android:background="@drawable/bg_input_field"
-        android:padding="14dp"
-        android:textColor="@color/pw_input_text"
-        android:textColorHint="@color/pw_input_hint"
-        android:inputType="textPersonName|textCapWords"
-        android:maxLength="45" />
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="16dp">
 
-    <EditText
-        android:id="@+id/etSurname"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="Фамилия"
-        android:background="@drawable/bg_input_field"
-        android:padding="14dp"
-        android:textColor="@color/pw_input_text"
-        android:textColorHint="@color/pw_input_hint"
-        android:layout_marginTop="10dp"
-        android:inputType="textPersonName|textCapWords"
-        android:maxLength="45" />
+        <!-- Подписи и отступы такие же, как в диалоге фильтров -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Имя"
+            android:textColor="#2B1D10"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-    <Spinner
-        android:id="@+id/spCountry"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_input_field"
-        android:padding="12dp" />
+        <EditText
+            android:id="@+id/etName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_marginTop="3dp"
+            android:background="@drawable/bg_input_field"
+            android:gravity="center_vertical|start"
+            android:inputType="textPersonName|textCapWords"
+            android:maxLength="45"
+            android:singleLine="true"
+            android:paddingStart="14dp"
+            android:paddingTop="0dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="0dp"
+            android:textColor="@color/pw_input_text"
+            android:textColorHint="@color/pw_input_hint"
+            android:textSize="15sp" />
 
-    <Spinner
-        android:id="@+id/spCity"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_input_field"
-        android:padding="12dp" />
-</LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Фамилия"
+            android:textColor="#2B1D10"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etSurname"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_marginTop="3dp"
+            android:background="@drawable/bg_input_field"
+            android:gravity="center_vertical|start"
+            android:inputType="textPersonName|textCapWords"
+            android:maxLength="45"
+            android:singleLine="true"
+            android:paddingStart="14dp"
+            android:paddingTop="0dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="0dp"
+            android:textColor="@color/pw_input_text"
+            android:textColorHint="@color/pw_input_hint"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Страна"
+            android:textColor="#2B1D10"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spCountry"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="3dp"
+            android:background="@drawable/bg_spinner"
+            android:padding="0dp"
+            android:popupBackground="@drawable/bg_spinner_popup" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Город"
+            android:textColor="#2B1D10"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spCity"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="3dp"
+            android:background="@drawable/bg_spinner"
+            android:padding="0dp"
+            android:popupBackground="@drawable/bg_spinner_popup" />
+    </LinearLayout>
+</ScrollView>

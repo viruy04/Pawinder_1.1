@@ -6,8 +6,8 @@ import android.util.Log;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
-import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
+import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.ui.auth.LoginActivity;
 import com.example.pawinder_11.ui.favorites.FavoritesFragment;
 import com.example.pawinder_11.ui.feed.FeedFragment;
@@ -35,8 +35,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        com.example.pawinder_11.api.ApiClient.onSignInRequired(
-                () -> runOnUiThread(this::recheckSession));
+        ApiClient.onSignInRequired(() -> runOnUiThread(this::recheckSession));
         recheckSession();
     }
 
@@ -50,7 +49,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
-        com.example.pawinder_11.api.ApiClient.onSignInRequired(null);
+        ApiClient.onSignInRequired(null);
         super.onPause();
     }
 
@@ -66,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         Log.i("PawinderApp", "Запуск приложения");
-        Log.i("PawinderApp", "Server URL: " + BuildConfig.SERVER_BASE_URL);
+        Log.i("PawinderApp", "Server URL: " + ApiClient.baseUrl());
         Log.i("PawinderApp", "App version: " + AppInfo.format());
         setContentView(R.layout.activity_main);
 
@@ -117,15 +116,11 @@ public class MainActivity extends AppCompatActivity {
                                 if (currentPage == PAGE_FAVORITES) {
 
                                     // Избранное → Свайпы
-                                    currentPage = 1;
-
                                     bottomNavigation.setSelectedItemId(R.id.nav_swipe);
 
                                 } else if (currentPage == PAGE_SWIPE) {
 
                                     // Свайпы → Лента
-                                    currentPage = 0;
-
                                     bottomNavigation.setSelectedItemId(R.id.nav_feed);
 
                                 } else {

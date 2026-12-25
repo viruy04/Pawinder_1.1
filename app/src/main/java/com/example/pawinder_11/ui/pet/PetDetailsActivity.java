@@ -14,9 +14,9 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.PetAge;
 import com.example.pawinder_11.utils.PlaceText;
@@ -151,11 +151,8 @@ public class PetDetailsActivity extends AppCompatActivity {
         translateInto(habits, valueOr(pet.getHabits(), tr("Привычки пока не указаны.")));
         translateInto(temperament, valueOr(pet.getTemperament(), tr("Не указан")));
 
-        String photoUrl = pet.getPhotoUrl();
+        String photoUrl = FeedLogic.resolvePhotoUrl(pet.getPhotoUrl(), ApiClient.baseUrl());
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
-            if (photoUrl.startsWith("/")) {
-                photoUrl = BuildConfig.SERVER_BASE_URL.replaceAll("/$", "") + photoUrl;
-            }
             final String loadedPhotoUrl = photoUrl.trim();
             currentPhotoUrl = loadedPhotoUrl;
             photo.setImageResource(R.drawable.pet_plug);

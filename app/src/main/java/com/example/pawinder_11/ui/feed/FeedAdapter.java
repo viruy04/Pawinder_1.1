@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
+import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.utils.PetAge;
@@ -63,8 +64,7 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
 
         String photoUrl =
                 FeedLogicProvider.getInstance()
-                        .resolvePhotoUrl(
-                                pet.getPhotoUrl(), "https://pawinder-server.onrender.com/");
+                        .resolvePhotoUrl(pet.getPhotoUrl(), ApiClient.baseUrl());
         if (photoUrl != null) {
             Glide.with(context)
                     .load(photoUrl)

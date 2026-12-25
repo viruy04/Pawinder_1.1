@@ -1,5 +1,6 @@
 package com.example.pawinder_11.api;
 
+import com.example.pawinder_11.BuildConfig;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
@@ -22,7 +23,7 @@ public class ApiClient {
     // у кафтана 172
     // private static final String BASE_URL = "http://172.25.25.137:8080/";
     private static final String BASE_URL = "https://pawinder-server.onrender.com/";
-    private static final HttpUrl ORIGIN = HttpUrl.get(BASE_URL);
+    private static final HttpUrl ORIGIN = HttpUrl.get(baseUrl());
     private static final SessionCookies COOKIES = new SessionCookies();
     private static Retrofit retrofit;
     private static volatile boolean signInRequired;
@@ -46,6 +47,13 @@ public class ApiClient {
         if (listener != null) listener.run();
     }
 
+    /**
+     * Explicit Gradle override for isolated builds; otherwise use the manually selected address.
+     */
+    public static String baseUrl() {
+        return BuildConfig.SERVER_BASE_URL.isEmpty() ? BASE_URL : BuildConfig.SERVER_BASE_URL;
+    }
+
     public static PawinderApi getApi() {
         if (retrofit == null) {
             OkHttpClient client =
@@ -64,7 +72,7 @@ public class ApiClient {
 
             retrofit =
                     new Retrofit.Builder()
-                            .baseUrl(BASE_URL)
+                            .baseUrl(baseUrl())
                             .client(client)
                             .addConverterFactory(GsonConverterFactory.create())
                             .build();

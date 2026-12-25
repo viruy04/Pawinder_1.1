@@ -7,7 +7,7 @@
 - Операционная система: Windows 11.
 - JDK: 25.0.1.
 - Gradle: 9.6.0 (Gradle Wrapper).
-- Android Gradle Plugin: 9.4.1.
+- Android Gradle Plugin: 9.5.3.
 - Android SDK: `compileSdk 37`, `targetSdk 37`, `minSdk 24`.
 - Совместимость исходного кода: Java 11.
 - Android SDK Build-Tools: 36.1.0.
@@ -16,29 +16,25 @@
 
 ## 2. Получение исходного кода
 
-Клонируйте репозиторий проекта и перейдите в его каталог. Для проверки исходной версии приложения можно использовать коммит:
+В Windows используйте короткий путь без кириллицы и пробелов, например `C:\Projects\Pawinder_1.1`. В Android Studio откройте корневую папку с `settings.gradle.kts` и дождитесь завершения Gradle Sync.
 
-`676b41cec2081affe21139ce1156b83d451dbbe1`
+**Git clone** сохраняет метаданные Git: в диагностике видны SHA коммита и отметка `-dirty` при локальных изменениях.
 
 ```powershell
 git clone https://github.com/viruy04/Pawinder_1.1.git
 cd Pawinder_1.1
-git checkout 676b41cec2081affe21139ce1156b83d451dbbe1
-```
-
-Проверьте состояние рабочей копии:
-
-```powershell
 git status --short
 ```
 
-Для воспроизводимой проверки желательно использовать чистую рабочую копию без незакоммиченных изменений.
+Если нужно воспроизвести старую версию из исходного отчёта, отдельно выполните `git checkout 676b41cec2081affe21139ce1156b83d451dbbe1`.
+
+**Download ZIP:** на GitHub выберите **Code → Download ZIP**, распакуйте архив и откройте корневую папку проекта. В архиве нет `.git`: сборка не вызывает Git, а вместо SHA выводится `unknown` без отметки `-dirty`. Если нужен SHA коммита, используйте `git clone`.
 
 ## 3. Настройка адреса сервера
 
 Адрес сервера задаётся параметром Gradle `pawinder.serverBaseUrl`. URL должен использовать протокол HTTP или HTTPS и заканчиваться символом `/`.
 
-> **Ограничение (KI-03).** Параметр проверяется при сборке и попадает в `BuildConfig.SERVER_BASE_URL`, но запросы Retrofit в `ApiClient` используют константу `BASE_URL`, заданную в коде. Значение параметра влияет только на достраивание относительных путей к фото и на запись в журнале. Чтобы направить приложение на другой сервер, измените `BASE_URL` в `ApiClient.java`. См. [known-issues.md](../../../Downloads/Telegram%20Desktop/pawinder_docs_for_qa/Pawinder_1.1/docs/known-issues.md).
+Адрес из ApiClient.baseUrl() используется и Retrofit, и при формировании абсолютных URL фотографий. Для локального стенда передайте адрес тестового API; если Gradle-параметр не задан, используется адрес, выбранный в ApiClient.java.
 
 Для сборки с адресом сервера, заданным по умолчанию в проекте, выполните:
 
@@ -92,8 +88,8 @@ Release-вариант использует оптимизацию R8. Полу�
 
 | Вариант | Путь |
 |---|---|
-| Debug | `app/build/outputs/apk/debug/app-debug.apk` |
-| Release без подписи | `app/build/outputs/apk/release/app-release-unsigned.apk` |
+| Debug | `app/build/outputs/apk/debug/Pawinder-v1.0-debug.apk` |
+| Release без подписи | `app/build/outputs/apk/release/Pawinder-v1.0-release.apk` |
 
 Для учебной установки Release APK можно выровнять и подписать тестовым ключом. Такой ключ не предназначен для публикации приложения.
 
@@ -108,7 +104,7 @@ adb devices
 Установите Debug APK:
 
 ```powershell
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r app\build\outputs\apk\debug\Pawinder-v1.0-debug.apk
 ```
 
 Запустите приложение:
@@ -146,3 +142,8 @@ GitHub Actions используется для автоматизации про
 Настоящая инструкция описывает сборку Android-клиента Pawinder. Она не является инструкцией по развёртыванию сервера Spring Boot.
 
 Наличие пользовательского интерфейса регистрации, авторизации и избранного само по себе не подтверждает полноценную работу соответствующей бизнес-логики.
+
+
+## Пакет поставки и учебное обновление
+
+Стадия package-debug формирует ZIP с APK, метаданными, инструкцией и SHA-256. Проверяйте хеш перед установкой. Для учебного обновления используйте -Ppawinder.versionCode=2 -Ppawinder.versionName=1.0.1; имя APK автоматически соответствует версии. Устанавливайте обновление через adb install -r с тем же ключом подписи, не удаляя приложение и данные.

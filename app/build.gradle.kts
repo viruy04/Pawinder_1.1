@@ -8,26 +8,34 @@ plugins {
     id("com.diffplug.spotless") version "8.11.0"
 }
 
-val serverBaseUrl: String = providers
-    .gradleProperty("pawinder.serverBaseUrl")
-    .orElse("https://pawinder-server.onrender.com/")
-    .get()
+val configuredServerBaseUrl = providers.gradleProperty("pawinder.serverBaseUrl").orNull
+val serverBaseUrl = configuredServerBaseUrl.orEmpty()
 
 val validServerUrl = serverBaseUrl.matches(
     Regex("""https?://[A-Za-z0-9.-]+(:[0-9]+)?(/.*)?""")
 )
 
-if (!validServerUrl || !serverBaseUrl.endsWith("/")) {
+if (configuredServerBaseUrl != null && (!validServerUrl || !serverBaseUrl.endsWith("/"))) {
     throw GradleException(
         "Invalid pawinder.serverBaseUrl: expected an HTTP(S) URL with a trailing slash"
     )
 }
 
-val gitSha = providers.exec {
-    commandLine("git", "rev-parse", "--short=8", "HEAD")
-}.standardOutput.asText.get().trim()
+val packageVersionCode = providers.gradleProperty("pawinder.versionCode").orElse("1").get().toInt()
+require(packageVersionCode > 0) { "pawinder.versionCode must be positive" }
+val packageVersionName = providers.gradleProperty("pawinder.versionName").orElse("1.0").get()
+require(packageVersionName.matches(Regex("[0-9]+(\\.[0-9]+)*"))) { "Invalid pawinder.versionName" }
 
-val gitDirty = providers.exec {
+val hasGitMetadata = rootProject.file(".git").exists()
+val gitSha = if (hasGitMetadata) {
+    providers.exec {
+        workingDir(rootProject.projectDir)
+        commandLine("git", "rev-parse", "--short=8", "HEAD")
+    }.standardOutput.asText.get().trim()
+} else "unknown"
+
+val gitDirty = hasGitMetadata && providers.exec {
+    workingDir(rootProject.projectDir)
     commandLine("git", "status", "--porcelain")
 }.standardOutput.asText.get().trim().isNotEmpty()
 
@@ -52,8 +60,8 @@ android {
 
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = packageVersionCode
+        versionName = packageVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -127,7 +135,7 @@ tasks.register<Pmd>("pmdMain") {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("Pawinder-v1.0-${variant.name}.apk")
+            output.outputFileName.set("Pawinder-v${packageVersionName}-${variant.name}.apk")
         }
     }
 }

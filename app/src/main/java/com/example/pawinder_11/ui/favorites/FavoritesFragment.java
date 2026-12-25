@@ -2,30 +2,27 @@ package com.example.pawinder_11.ui.favorites;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
+import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Avatar;
 import com.example.pawinder_11.model.AvatarUpdateRequest;
-import com.example.pawinder_11.model.City;
-import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.model.Profile;
 import com.example.pawinder_11.model.ProfileUpdateRequest;
@@ -35,14 +32,12 @@ import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.LanguageManager;
 import com.example.pawinder_11.utils.PlaceText;
-import com.example.pawinder_11.utils.ProfileName;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicReference;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -60,9 +55,11 @@ public class FavoritesFragment extends Fragment {
     private TextView tvName;
     private TextView tvEmail;
     private TextView tvCountry;
-    private TextView tvCity;
 
     private Profile profile;
+    private boolean profileLoadFailed;
+    private boolean favoritesLoadFailed;
+    private View retryProfile;
 
     private final int[] avatars = {
         R.drawable.image_1,
@@ -91,11 +88,7 @@ public class FavoritesFragment extends Fragment {
         if (!isAdded() || getView() == null) return;
         UiText.apply(requireContext(), getView());
         updateLanguageButton();
-        if (profile != null) {
-            bindProfile();
-        } else {
-            showProfileLoadingState();
-        }
+        if (profile != null) bindProfile();
         loadFavorites();
     }
 
@@ -152,7 +145,13 @@ public class FavoritesFragment extends Fragment {
         tvName = view.findViewById(R.id.tvName);
         tvEmail = view.findViewById(R.id.tvEmail);
         tvCountry = view.findViewById(R.id.tvCountry);
-        tvCity = view.findViewById(R.id.tvCity);
+        retryProfile = view.findViewById(R.id.btnRetryProfile);
+        profileLoadFailed = false;
+        favoritesLoadFailed = false;
+        retryProfile.setOnClickListener(v -> {
+            if (profileLoadFailed) loadProfile();
+            if (favoritesLoadFailed) loadFavorites();
+        });
 
         tvNickname.setText(SessionManager.getNickname(requireContext()));
 
@@ -197,9 +196,13 @@ public class FavoritesFragment extends Fragment {
     // ---------- Избранное ----------
 
     private void loadFavorites() {
+        View screen = getView();
+        if (screen == null) return;
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
+        favoritesLoadFailed = false;
+        updateRetryProfile();
         showFavoritesMessage(tr(MSG_LOADING));
         ApiClient.getApi()
                 .getFavorites(userId)
@@ -208,11 +211,11 @@ public class FavoritesFragment extends Fragment {
                             @Override
                             public void onResponse(
                                     Call<List<Pet>> call, Response<List<Pet>> response) {
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
                                 if (response.isSuccessful() && response.body() != null) {
                                     renderFavorites(response.body());
                                 } else {
-                                    showFavoritesMessage(
+                                    showFavoritesLoadError(
                                             tr("Не удалось загрузить избранное")
                                                     + ": "
                                                     + response.code());
@@ -221,10 +224,21 @@ public class FavoritesFragment extends Fragment {
 
                             @Override
                             public void onFailure(Call<List<Pet>> call, Throwable t) {
-                                if (!isAdded()) return;
-                                showFavoritesMessage(tr(MSG_NO_CONNECTION));
+                                if (getView() == screen)
+                                    showFavoritesLoadError(tr(MSG_NO_CONNECTION));
                             }
                         });
+    }
+
+    private void showFavoritesLoadError(String message) {
+        showFavoritesMessage(message).setTextColor(Color.BLACK);
+        favoritesLoadFailed = true;
+        updateRetryProfile();
+    }
+
+    private void updateRetryProfile() {
+        retryProfile.setVisibility(
+                profileLoadFailed || favoritesLoadFailed ? View.VISIBLE : View.GONE);
     }
 
     private void renderFavorites(List<Pet> favorites) {
@@ -295,11 +309,8 @@ public class FavoritesFragment extends Fragment {
                         }
                     });
 
-            String url = pet.getPhotoUrl();
+            String url = FeedLogic.resolvePhotoUrl(pet.getPhotoUrl(), ApiClient.baseUrl());
             if (url != null && !url.trim().isEmpty()) {
-                if (url.startsWith("/")) {
-                    url = "https://pawinder-server.onrender.com" + url;
-                }
                 Glide.with(this).load(url).centerCrop().into(ivFavPhoto);
             }
 
@@ -338,34 +349,40 @@ public class FavoritesFragment extends Fragment {
                         });
     }
 
-    private void showFavoritesMessage(String text) {
+    private TextView showFavoritesMessage(String text) {
         favoritesList.removeAllViews();
         TextView message = new TextView(requireContext());
         message.setText(text);
         message.setTextColor(0xFF555555);
         message.setTextSize(16);
         favoritesList.addView(message);
+        return message;
     }
 
     // ---------- Профиль ----------
 
     private void showProfileLoadingState() {
+        profileLoadFailed = false;
+        updateRetryProfile();
         tvName.setText(tr(MSG_LOADING));
+        tvSurname.setVisibility(View.GONE);
         tvSurname.setText("");
         tvEmail.setText(tr(MSG_LOADING));
         tvCountry.setText(tr(MSG_LOADING));
-        tvCity.setText("");
     }
 
-    private void showProfileErrorState(String message) {
-        tvName.setText(message);
+    private void showProfileErrorState() {
+        profileLoadFailed = true;
+        updateRetryProfile();
+        tvName.setText("—");
+        tvSurname.setVisibility(View.GONE);
         tvSurname.setText("");
         tvEmail.setText("—");
         tvCountry.setText("—");
-        tvCity.setText("");
     }
 
     private void loadProfile() {
+        View screen = getView();
         int userId = SessionManager.getUserId(requireContext());
         if (userId == -1) return;
 
@@ -377,24 +394,19 @@ public class FavoritesFragment extends Fragment {
                         new Callback<Profile>() {
                             @Override
                             public void onResponse(Call<Profile> call, Response<Profile> response) {
-                                if (!isAdded()) return;
+                                if (getView() != screen) return;
                                 if (response.isSuccessful() && response.body() != null) {
                                     profile = response.body();
                                     bindProfile();
                                 } else {
-                                    showProfileErrorState(tr("Не удалось загрузить"));
-                                    showErrorToast(
-                                            tr("Не удалось загрузить профиль")
-                                                    + ": "
-                                                    + response.code());
+                                    showProfileErrorState();
                                 }
                             }
 
                             @Override
                             public void onFailure(Call<Profile> call, Throwable t) {
-                                if (!isAdded()) return;
-                                showProfileErrorState(tr(MSG_NO_CONNECTION));
-                                showErrorToast(MSG_NO_CONNECTION);
+                                if (getView() != screen) return;
+                                showProfileErrorState();
                             }
                         });
     }
@@ -406,14 +418,26 @@ public class FavoritesFragment extends Fragment {
                 orDefault(profile.getNickname(), SessionManager.getNickname(requireContext())));
 
         int localAvatarId = SessionManager.getAvatarId(requireContext());
-        Integer effectiveAvatarId = localAvatarId != -1 ? localAvatarId : profile.getIdAvatar();
-        avatar.setImageResource(resolveAvatarResource(profile.getAvatar(), effectiveAvatarId));
+        Integer profileAvatarId = profile.getIdAvatar();
+        Integer effectiveAvatarId = AvatarSelection.effectiveId(localAvatarId, profileAvatarId);
+        int avatarResource = resolveAvatarResource(profile.getAvatar(), effectiveAvatarId);
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                    AVATAR_LOG_TAG,
+                    AvatarSelection.diagnostic(
+                            localAvatarId,
+                            profileAvatarId,
+                            effectiveAvatarId,
+                            avatarResource == R.drawable.image_def));
+        }
+        avatar.setImageResource(avatarResource);
 
         String name = profile.getName();
         String surname = profile.getSurname();
         boolean hasName = name != null && !name.trim().isEmpty();
         boolean hasSurname = surname != null && !surname.trim().isEmpty();
 
+        tvSurname.setVisibility(hasName && hasSurname ? View.VISIBLE : View.GONE);
         if (hasName && hasSurname) {
             tvName.setText(name);
             tvSurname.setText(surname);
@@ -440,7 +464,6 @@ public class FavoritesFragment extends Fragment {
 
         if (!hasCountry && !hasCity) {
             tvCountry.setText(tr("Не указано"));
-            tvCity.setText("");
             return;
         }
 
@@ -494,13 +517,10 @@ public class FavoritesFragment extends Fragment {
     }
 
     private void showLocation(String first, String second) {
-        if (second != null) {
-            tvCountry.setText(getString(R.string.country_with_separator, first));
-            tvCity.setText(second);
-        } else {
-            tvCountry.setText(first);
-            tvCity.setText("");
-        }
+        tvCountry.setText(
+                second == null
+                        ? first
+                        : getString(R.string.profile_location_format, first, second));
     }
 
     private static String orDefault(String value, String fallback) {
@@ -515,193 +535,13 @@ public class FavoritesFragment extends Fragment {
             return;
         }
 
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_profile, null);
-        EditText etName = dialogView.findViewById(R.id.etName);
-        EditText etSurname = dialogView.findViewById(R.id.etSurname);
-        Spinner spCountry = dialogView.findViewById(R.id.spCountry);
-        Spinner spCity = dialogView.findViewById(R.id.spCity);
-
-        etName.setText(profile.getName());
-        etSurname.setText(profile.getSurname());
-
-        List<Country> countries = new ArrayList<>();
-        List<City> cities = new ArrayList<>();
-        AtomicReference<Integer> cityToSelect = new AtomicReference<>(profile.getIdCity());
-
-        spCountry.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent, View v, int position, long id) {
-                        cities.clear();
-                        if (position == 0) {
-                            bindCities(spCity, cities, null);
-                            return;
-                        }
-                        int countryId = countries.get(position - 1).getId();
-                        ApiClient.getApi()
-                                .getCities(countryId)
-                                .enqueue(
-                                        new Callback<List<City>>() {
-                                            @Override
-                                            public void onResponse(
-                                                    Call<List<City>> call,
-                                                    Response<List<City>> response) {
-                                                if (!isAdded()) return;
-                                                if (response.isSuccessful()
-                                                        && response.body() != null) {
-                                                    cities.clear();
-                                                    cities.addAll(response.body());
-                                                    bindCities(
-                                                            spCity,
-                                                            cities,
-                                                            cityToSelect.getAndSet(null));
-                                                }
-                                            }
-
-                                            @Override
-                                            public void onFailure(
-                                                    Call<List<City>> call, Throwable t) {
-                                                if (!isAdded()) return;
-                                                showErrorToast("Не удалось загрузить города");
-                                            }
-                                        });
-                    }
-
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {}
-                });
-
-        ApiClient.getApi()
-                .getCountries()
-                .enqueue(
-                        new Callback<List<Country>>() {
-                            @Override
-                            public void onResponse(
-                                    Call<List<Country>> call, Response<List<Country>> response) {
-                                if (!isAdded()) return;
-                                if (response.isSuccessful() && response.body() != null) {
-                                    countries.addAll(response.body());
-                                    List<String> names = new ArrayList<>();
-                                    names.add(tr("— страна не выбрана —"));
-                                    int selection = 0;
-                                    for (int i = 0; i < countries.size(); i++) {
-                                        names.add(countries.get(i).getCountry());
-                                        if (profile.getIdCountry() != null
-                                                && countries.get(i).getId()
-                                                        == profile.getIdCountry()) {
-                                            selection = i + 1;
-                                        }
-                                    }
-                                    ArrayAdapter<String> countryAdapter =
-                                            new ArrayAdapter<>(
-                                                    requireContext(),
-                                                    R.layout.spinner_selected_item,
-                                                    names);
-                                    countryAdapter.setDropDownViewResource(
-                                            R.layout.spinner_dropdown_item);
-                                    spCountry.setAdapter(countryAdapter);
-                                    spCountry.setBackgroundResource(R.drawable.bg_spinner);
-                                    spCountry.setPopupBackgroundResource(
-                                            R.drawable.bg_spinner_popup);
-                                    spCountry.setSelection(selection);
-                                }
-                            }
-
-                            @Override
-                            public void onFailure(Call<List<Country>> call, Throwable t) {
-                                if (!isAdded()) return;
-                                showErrorToast("Не удалось загрузить страны");
-                            }
-                        });
-
-        AlertDialog dialog =
-                new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
-                        .setTitle(tr("Редактировать профиль"))
-                        .setView(dialogView)
-                        .setPositiveButton(tr("Сохранить"), null)
-                        .setNegativeButton(tr("Отмена"), null)
-                        .create();
-
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_paw_dialog);
-        }
-        styleDialogButtons(dialog);
-        UiText.apply(requireContext(), dialogView);
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    int countryPos = spCountry.getSelectedItemPosition();
-                    int cityPos = spCity.getSelectedItemPosition();
-
-                    if (countryPos > 0 && (cityPos <= 0 || cityPos > cities.size())) {
-                        showErrorToast("Пожалуйста, выберите город");
-                        return;
-                    }
-
-                    Integer idCity =
-                            (cityPos > 0 && cityPos <= cities.size())
-                                    ? cities.get(cityPos - 1).getId()
-                                    : null;
-
-                    String name = ProfileName.normalize(etName.getText().toString());
-                    if (!ProfileName.valid(name)) {
-                        etName.setError(
-                                UiText.t(
-                                        requireContext(),
-                                        "Имя: от 1 до 45 букв. Между буквами допустимы пробел, дефис и апостроф."));
-                        etName.requestFocus();
-                        return;
-                    }
-                    saveProfile(name, etSurname.getText().toString(), idCity);
-
-                    dialog.dismiss();
-                });
-    }
-
-    private void styleDialogButtons(AlertDialog dialog) {
-        int brown = android.graphics.Color.parseColor("#8A5A2E");
-        if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                    .setTextColor(android.graphics.Color.WHITE);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                    .setBackgroundTintList(android.content.res.ColorStateList.valueOf(brown));
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                    .setBackgroundResource(R.drawable.bg_dialog_button);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setElevation(0f);
-            android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            positive.setMinWidth(0);
-            positive.setMinimumWidth(0);
-            positive.setMinHeight(0);
-            positive.setMinimumHeight(0);
-            positive.setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8));
-        }
-        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(brown);
+        if (getChildFragmentManager().findFragmentByTag(EditProfileDialog.TAG) == null) {
+            EditProfileDialog.newInstance(profile)
+                    .showNow(getChildFragmentManager(), EditProfileDialog.TAG);
         }
     }
 
-    private void bindCities(Spinner spinner, List<City> cities, Integer selectedId) {
-        List<String> names = new ArrayList<>();
-        names.add(tr("— город не выбран —"));
-        int selection = 0;
-        for (int i = 0; i < cities.size(); i++) {
-            names.add(cities.get(i).getCity());
-            if (selectedId != null && cities.get(i).getId() == selectedId) {
-                selection = i + 1;
-            }
-        }
-        ArrayAdapter<String> cityAdapter =
-                new ArrayAdapter<>(requireContext(), R.layout.spinner_selected_item, names);
-        cityAdapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
-        spinner.setAdapter(cityAdapter);
-        spinner.setBackgroundResource(R.drawable.bg_spinner);
-        spinner.setPopupBackgroundResource(R.drawable.bg_spinner_popup);
-        spinner.setSelection(selection);
-    }
-
-    private void saveProfile(String name, String surname, Integer idCity) {
+    void saveProfile(String name, String surname, Integer idCity) {
         int userId = SessionManager.getUserId(requireContext());
         ProfileUpdateRequest body = new ProfileUpdateRequest(name.trim(), surname.trim(), idCity);
         ApiClient.getApi()
