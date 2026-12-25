@@ -1,0 +1,7 @@
+
+Algorithm Hash                                                             Path
+--------- ----                                                             ----
+SHA256    278100B0D7C662D7753F3DD82B7B2B2BB6648D71E77527742769D1EBEF63FEE8 C:\Users\annak\Pawinder-MDK0302-PZ06-20261225\baseline\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+SHA256    09D955A73D338E01E0F26A4585CA0F5543EB049F73801B96A690178A7B65E1BA C:\Users\annak\Pawinder-MDK0302-PZ06-20261225\baseline\app\build\outputs\apk\debug\Pawinder-v1.0-debug.apk
+
+

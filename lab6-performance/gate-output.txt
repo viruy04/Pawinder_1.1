@@ -1,0 +1,13 @@
+QUALITY GATE v2 | TC-40 / NFR-01 | actual measurement logs
+accepted=862c1ae68da91ec30f53aaf356b40ef5d99bc739
+candidate=175fd1cec819c4e2ac77c025173dbf5627e7a3e3
+boundary: actual Android Retrofit GET/parse/FeedLogic; local fixture; same AVD
+baseline | P95 ms: accepted=3.683 candidate=6.276 threshold=13.683 PASS
+baseline | max sampled PSS KiB: accepted=60681 candidate=60874 threshold=77065.0 PASS
+baseline | absolute <=2000ms / provisional <=262144KiB / correct: PASS 60/60
+load | P95 ms: accepted=5.048 candidate=8.020 threshold=15.048 PASS
+load | max sampled PSS KiB: accepted=63406 candidate=63738 threshold=79790.0 PASS
+load | absolute <=2000ms / provisional <=262144KiB / correct: PASS 60/60
+Equality boundary check: at threshold PASS; above threshold WARN
+Shared host: trend-only; no automatic blocking. Results conditional on local fixture.
+Raw requests checked: 370/370, all HTTP 200 and expected IDs
