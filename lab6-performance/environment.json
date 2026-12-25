@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-25T19:55:55.2654361+03:00",
+  "cpu": {
+    "Name": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "NumberOfLogicalProcessors": 12
+  },
+  "os": {
+    "Caption": "Майкрософт Windows 11 Домашняя для одного языка",
+    "TotalVisibleMemorySize": 16494840,
+    "FreePhysicalMemory": 1712468
+  },
+  "avd": "PawinderPerf06",
+  "android": "12",
+  "api": "31",
+  "abi": "x86_64",
+  "memory": [
+    "MemTotal:        2015688 kB",
+    "MemFree:          475300 kB",
+    "MemAvailable:     958664 kB",
+    "Buffers:           17056 kB"
+  ],
+  "adbVersion": [
+    "Android Debug Bridge version 1.0.41",
+    "Version 37.0.1-15733141",
+    "Installed as C:\\Users\\annak\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe",
+    "Running on Windows 10.0.26300"
+  ],
+  "nodeVersion": "v24.22.3"
+}

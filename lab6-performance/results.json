@@ -1,0 +1,3336 @@
+{
+  "versions": {
+    "baseline": "862c1ae68da91ec30f53aaf356b40ef5d99bc739",
+    "candidate": "175fd1cec819c4e2ac77c025173dbf5627e7a3e3"
+  },
+  "baseline": [
+    {
+      "mode": "warmup",
+      "rep": 0,
+      "workers": 1,
+      "count": 5,
+      "good": 5,
+      "min": 3.24,
+      "p95": 16.353,
+      "max": 16.353,
+      "pss": 58833,
+      "samples": 4,
+      "cpu": 29,
+      "duration": 56.57,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 16.353,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 3.294,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 4.29,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.737,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 3.24,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "rep": 1,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 2.668,
+      "p95": 5.062,
+      "max": 6.55,
+      "pss": 59445,
+      "samples": 5,
+      "cpu": 60,
+      "duration": 87.679,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 6.55,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 3.4,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 2.679,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.134,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 2.722,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 3.234,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 3.359,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 2.77,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 3.58,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 2.668,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3.782,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 2.891,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 2.952,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 2.941,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 2.95,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 3.259,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 5.062,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 3.615,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 3.538,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 3.836,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "rep": 2,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 2.138,
+      "p95": 3.683,
+      "max": 4.128,
+      "pss": 60110,
+      "samples": 5,
+      "cpu": 48,
+      "duration": 81.315,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 4.128,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 2.881,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 2.666,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 2.71,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 3.516,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 2.94,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 2.404,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 2.408,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 2.138,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 2.269,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3.16,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 3.257,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 2.798,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 2.452,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 2.355,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 3.683,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 2.692,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 2.471,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 2.4,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 2.409,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "rep": 3,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 2.157,
+      "p95": 3.464,
+      "max": 3.677,
+      "pss": 60681,
+      "samples": 5,
+      "cpu": 44,
+      "duration": 83.917,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 3.677,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 2.506,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 2.383,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 2.476,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 2.474,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 2.507,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 2.752,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.464,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 2.644,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 2.528,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 2.918,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 2.2,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 2.343,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 2.169,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 2.243,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 2.236,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 2.157,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 2.806,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 2.388,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 2.981,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "rep": 1,
+      "workers": 2,
+      "count": 20,
+      "good": 20,
+      "min": 2.818,
+      "p95": 6.685,
+      "max": 19.475,
+      "pss": 61308,
+      "samples": 4,
+      "cpu": 59,
+      "duration": 58.749,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 3.281,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 6.685,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 19.475,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.92,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 3.584,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 2.863,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 5.107,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.154,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 3.357,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 6.157,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3.186,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 2.818,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 4.209,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 3.62,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 4.016,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 3.941,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 3.994,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 3.894,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 3.888,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 3.736,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "rep": 2,
+      "workers": 2,
+      "count": 20,
+      "good": 20,
+      "min": 2.338,
+      "p95": 5.048,
+      "max": 5.318,
+      "pss": 62091,
+      "samples": 4,
+      "cpu": 48,
+      "duration": 60.351,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 2.939,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 5.318,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 3.956,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.704,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 3.239,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 3.603,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 4.313,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.722,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 3.906,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 2.891,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 2.338,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 3.623,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 2.734,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 3.611,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 3.346,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 5.048,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 3.435,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 2.35,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 4.271,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 2.765,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "rep": 3,
+      "workers": 2,
+      "count": 20,
+      "good": 20,
+      "min": 2.737,
+      "p95": 4.816,
+      "max": 7.173,
+      "pss": 63406,
+      "samples": 4,
+      "cpu": 54,
+      "duration": 56.388,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 3.47,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 7.173,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 4.267,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.533,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 3.097,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 3.314,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 4.816,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.343,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 3.297,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 4.12,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3.358,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 3.112,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 2.769,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 2.871,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 4.728,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 2.873,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 2.737,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 4.385,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 4.374,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 3.541,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "stress",
+      "rep": 1,
+      "workers": 4,
+      "count": 20,
+      "good": 20,
+      "min": 2.533,
+      "p95": 38.497,
+      "max": 40.467,
+      "pss": 64063,
+      "samples": 4,
+      "cpu": 63,
+      "duration": 69.721,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 4.747,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 40.467,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 38.497,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 30.464,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 34.001,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 6.031,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 8.033,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 6.436,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 2.533,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 3.447,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 10.223,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 5.001,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 5.021,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 9.752,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 4.759,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 4.717,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 8.282,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 5.666,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 5.19,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 3.509,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "stress",
+      "rep": 1,
+      "workers": 8,
+      "count": 20,
+      "good": 20,
+      "min": 3.208,
+      "p95": 22.269,
+      "max": 26.893,
+      "pss": 65708,
+      "samples": 4,
+      "cpu": 59,
+      "duration": 67.034,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 3.489,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 14.316,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 5.753,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 26.893,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 16.773,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 22.269,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 16,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 17.213,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 4.382,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 3.208,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 10.288,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 11.787,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 5.285,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 5.061,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 6.558,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 17.729,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 5.255,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 15.178,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 4.22,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 13.038,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "recovery",
+      "rep": 1,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 1.843,
+      "p95": 3.369,
+      "max": 3.439,
+      "pss": 65276,
+      "samples": 4,
+      "cpu": 43,
+      "duration": 58.732,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 3.238,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 3.439,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 2.819,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 2.099,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 2.204,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 2.027,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 1.843,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 2.059,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 2.938,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 3.369,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 2.577,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 2.553,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 2.619,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 2.218,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 3.063,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 2.737,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 2.417,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 2.183,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 2.266,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 3.058,
+          "error": "-"
+        }
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "mode": "warmup",
+      "rep": 0,
+      "workers": 1,
+      "count": 5,
+      "good": 5,
+      "min": 3.825,
+      "p95": 18.402,
+      "max": 18.402,
+      "pss": 58940,
+      "samples": 4,
+      "cpu": 35,
+      "duration": 56.397,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 18.402,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 5.153,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 6.548,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.825,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.53,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "rep": 1,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 3.524,
+      "p95": 5.83,
+      "max": 6.409,
+      "pss": 59565,
+      "samples": 6,
+      "cpu": 84,
+      "duration": 114.817,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 6.409,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 4.351,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 4.269,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.617,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.541,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 4.994,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 4.428,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 4.682,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 5.267,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 4.063,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3.524,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 4.695,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 5.275,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 4.851,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 4.323,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 4.905,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 5.031,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 5.83,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 5.054,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 4.541,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "rep": 2,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 4.035,
+      "p95": 7.631,
+      "max": 7.97,
+      "pss": 60243,
+      "samples": 6,
+      "cpu": 85,
+      "duration": 126.391,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 5.388,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 4.711,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 5.14,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 4.648,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.889,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 7.97,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 4.357,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 4.278,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 5.096,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 4.691,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 4.4,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 7.631,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 5.332,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 4.42,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 5.119,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 4.226,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 4.035,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 6.379,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 4.434,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 4.227,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "rep": 3,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 3.167,
+      "p95": 6.276,
+      "max": 7.957,
+      "pss": 60874,
+      "samples": 6,
+      "cpu": 80,
+      "duration": 115.897,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 5.574,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 4.681,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 4.987,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.787,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.207,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 4.691,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 3.95,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.167,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 3.973,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 4.593,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3.309,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 4.129,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 4.29,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 6.276,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 3.247,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 3.921,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 5.458,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 5.482,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 7.957,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 4.74,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "rep": 1,
+      "workers": 2,
+      "count": 20,
+      "good": 20,
+      "min": 3.855,
+      "p95": 7.221,
+      "max": 30.542,
+      "pss": 61565,
+      "samples": 5,
+      "cpu": 82,
+      "duration": 91.28,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 7.221,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 30.542,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 3.915,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.855,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.466,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 4.707,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 3.921,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 5.465,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 7.061,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 5.319,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 5.08,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 5.665,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 5.396,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 4.275,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 5.103,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 5.18,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 6.072,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 4.632,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 4.348,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 6.545,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "rep": 2,
+      "workers": 2,
+      "count": 20,
+      "good": 20,
+      "min": 2.846,
+      "p95": 8.324,
+      "max": 10.343,
+      "pss": 62936,
+      "samples": 4,
+      "cpu": 69,
+      "duration": 62.721,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 6.298,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 10.343,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 5.405,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 6.471,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.804,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 5.017,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 6.818,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.902,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 4.978,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 2.846,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 4.15,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 8.324,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 4.829,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 3.626,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 4.164,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 3.977,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 2.911,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 3.835,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 3.987,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 4.193,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "rep": 3,
+      "workers": 2,
+      "count": 20,
+      "good": 20,
+      "min": 3.51,
+      "p95": 8.02,
+      "max": 8.58,
+      "pss": 63738,
+      "samples": 5,
+      "cpu": 76,
+      "duration": 89.66,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 8.02,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 6.164,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 6.633,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 3.51,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 6.12,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 6.973,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 3.996,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 3.581,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 4.339,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 6.868,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 4.924,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 4.669,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 4.768,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 3.872,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 3.965,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 3.66,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 4.056,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 7.201,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 8.58,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 4.636,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "stress",
+      "rep": 1,
+      "workers": 4,
+      "count": 20,
+      "good": 20,
+      "min": 5.729,
+      "p95": 19.104,
+      "max": 20.841,
+      "pss": 64560,
+      "samples": 5,
+      "cpu": 102,
+      "duration": 94.292,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 10.366,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 16.413,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 19.104,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 20.841,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 9.385,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 6.767,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 13.774,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 12.296,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 9.508,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 15.169,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 11.137,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 6.393,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 9.224,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 18.286,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 15.311,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 6.014,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 6.893,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 6.546,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 7.301,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 5.729,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "stress",
+      "rep": 1,
+      "workers": 8,
+      "count": 20,
+      "good": 20,
+      "min": 3,
+      "p95": 33.359,
+      "max": 46.698,
+      "pss": 65638,
+      "samples": 3,
+      "cpu": 75,
+      "duration": 59.743,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 9.797,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 8.129,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 46.698,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 7.303,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 15.067,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 13.361,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 30.336,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 33.359,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 4.098,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 5.744,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 3,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 22.966,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 9.511,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 22.331,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 20.347,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 7.487,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 15.01,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 17.598,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 7.211,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 10.605,
+          "error": "-"
+        }
+      ]
+    },
+    {
+      "mode": "recovery",
+      "rep": 1,
+      "workers": 1,
+      "count": 20,
+      "good": 20,
+      "min": 3.197,
+      "p95": 5.241,
+      "max": 5.367,
+      "pss": 65482,
+      "samples": 6,
+      "cpu": 75,
+      "duration": 116.084,
+      "requests": [
+        {
+          "page": 0,
+          "code": 200,
+          "id": 1,
+          "valid": true,
+          "ms": 4.418,
+          "error": "-"
+        },
+        {
+          "page": 1,
+          "code": 200,
+          "id": 2,
+          "valid": true,
+          "ms": 3.48,
+          "error": "-"
+        },
+        {
+          "page": 2,
+          "code": 200,
+          "id": 3,
+          "valid": true,
+          "ms": 4.248,
+          "error": "-"
+        },
+        {
+          "page": 3,
+          "code": 200,
+          "id": 4,
+          "valid": true,
+          "ms": 4.563,
+          "error": "-"
+        },
+        {
+          "page": 4,
+          "code": 200,
+          "id": 5,
+          "valid": true,
+          "ms": 4.565,
+          "error": "-"
+        },
+        {
+          "page": 5,
+          "code": 200,
+          "id": 6,
+          "valid": true,
+          "ms": 3.197,
+          "error": "-"
+        },
+        {
+          "page": 6,
+          "code": 200,
+          "id": 7,
+          "valid": true,
+          "ms": 4.228,
+          "error": "-"
+        },
+        {
+          "page": 7,
+          "code": 200,
+          "id": 8,
+          "valid": true,
+          "ms": 4.981,
+          "error": "-"
+        },
+        {
+          "page": 8,
+          "code": 200,
+          "id": 9,
+          "valid": true,
+          "ms": 3.394,
+          "error": "-"
+        },
+        {
+          "page": 9,
+          "code": 200,
+          "id": 10,
+          "valid": true,
+          "ms": 3.96,
+          "error": "-"
+        },
+        {
+          "page": 10,
+          "code": 200,
+          "id": 11,
+          "valid": true,
+          "ms": 4.378,
+          "error": "-"
+        },
+        {
+          "page": 11,
+          "code": 200,
+          "id": 12,
+          "valid": true,
+          "ms": 3.795,
+          "error": "-"
+        },
+        {
+          "page": 12,
+          "code": 200,
+          "id": 13,
+          "valid": true,
+          "ms": 3.87,
+          "error": "-"
+        },
+        {
+          "page": 13,
+          "code": 200,
+          "id": 14,
+          "valid": true,
+          "ms": 3.645,
+          "error": "-"
+        },
+        {
+          "page": 14,
+          "code": 200,
+          "id": 15,
+          "valid": true,
+          "ms": 4.309,
+          "error": "-"
+        },
+        {
+          "page": 15,
+          "code": 200,
+          "id": 16,
+          "valid": true,
+          "ms": 5.367,
+          "error": "-"
+        },
+        {
+          "page": 16,
+          "code": 200,
+          "id": 17,
+          "valid": true,
+          "ms": 3.379,
+          "error": "-"
+        },
+        {
+          "page": 17,
+          "code": 200,
+          "id": 18,
+          "valid": true,
+          "ms": 5.241,
+          "error": "-"
+        },
+        {
+          "page": 18,
+          "code": 200,
+          "id": 19,
+          "valid": true,
+          "ms": 5.146,
+          "error": "-"
+        },
+        {
+          "page": 19,
+          "code": 200,
+          "id": 20,
+          "valid": true,
+          "ms": 3.62,
+          "error": "-"
+        }
+      ]
+    }
+  ],
+  "gate": [
+    {
+      "mode": "baseline",
+      "accepted": {
+        "p95": 3.683,
+        "pss": 60681,
+        "good": 60,
+        "count": 60,
+        "absolute": true
+      },
+      "candidate": {
+        "p95": 6.276,
+        "pss": 60874,
+        "good": 60,
+        "count": 60,
+        "absolute": true
+      },
+      "timeLimit": 13.683,
+      "memoryLimit": 77065,
+      "time": true,
+      "mem": true,
+      "regression": true
+    },
+    {
+      "mode": "load",
+      "accepted": {
+        "p95": 5.048,
+        "pss": 63406,
+        "good": 60,
+        "count": 60,
+        "absolute": true
+      },
+      "candidate": {
+        "p95": 8.02,
+        "pss": 63738,
+        "good": 60,
+        "count": 60,
+        "absolute": true
+      },
+      "timeLimit": 15.048,
+      "memoryLimit": 79790,
+      "time": true,
+      "mem": true,
+      "regression": true
+    }
+  ]
+}
