@@ -3,13 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:padding="@dimen/swipe_outer_padding">
 
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSwipeFilters"
         android:layout_width="wrap_content"
-        android:layout_height="44dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:text="Фильтры"
         style="@style/Widget.Pawinder.TopBarButton"
         app:layout_constraintTop_toTopOf="parent"
@@ -18,13 +19,21 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSmartMode"
         android:layout_width="0dp"
-        android:layout_height="44dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_marginEnd="8dp"
         android:text="Умный подбор: выкл."
         style="@style/Widget.Pawinder.TopBarButton"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@id/btnSwipeFilters" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/swipeToolbarBottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="btnSmartMode,btnSwipeFilters" />
 
     <TextView
         android:id="@+id/tvSwipeEmpty"
@@ -35,7 +44,7 @@
         android:textColor="#666666"
         android:textSize="17sp"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/btnSwipeFilters"
+        app:layout_constraintTop_toBottomOf="@id/swipeToolbarBottom"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -85,29 +94,30 @@
         android:id="@+id/contentContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="52dp"
+        android:layout_marginTop="8dp"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/btnSwipeFilters"
+        app:layout_constraintTop_toBottomOf="@id/swipeToolbarBottom"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
         <!-- Карточка питомца -->
-        <androidx.cardview.widget.CardView
+        <com.example.pawinder_11.ui.swipe.SwipeCardView
             android:id="@+id/petCardView"
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:layout_marginBottom="12dp"
             app:cardBackgroundColor="#FFFFFF"
             app:cardCornerRadius="24dp"
-            app:cardElevation="8dp"
+            app:cardElevation="4dp"
             app:layout_constraintBottom_toTopOf="@+id/buttonsLayout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintHeight_percent="0.75"
             app:layout_constraintWidth_percent="0.95">
 
             <LinearLayout
+                android:id="@+id/swipeCardContent"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical">
@@ -119,43 +129,50 @@
                     android:layout_weight="1"
                     android:scaleType="centerCrop" />
 
-                <LinearLayout
+                <ScrollView
+                    android:id="@+id/swipeCardText"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="#FFFFFF"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/tvPetName"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:fillViewport="true">
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="#111111"
-                        android:textSize="24sp"
-                        android:textStyle="bold"
-                        android:text="Имя питомца" />
+                        android:background="#FFFFFF"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tvPetDescription"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textColor="#555555"
-                        android:textSize="16sp"
-                        android:text="Информация о питомце" />
+                        <TextView
+                            android:id="@+id/tvPetName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="#111111"
+                            android:textSize="24sp"
+                            android:textStyle="bold"
+                            android:text="Имя питомца" />
 
-                </LinearLayout>
+                        <TextView
+                            android:id="@+id/tvPetDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="#555555"
+                            android:textSize="16sp"
+                            android:text="Информация о питомце" />
+
+                    </LinearLayout>
+                </ScrollView>
 
             </LinearLayout>
 
-        </androidx.cardview.widget.CardView>
+        </com.example.pawinder_11.ui.swipe.SwipeCardView>
 
         <!-- Кнопки снизу (расставлены по противоположным краям) -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/buttonsLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="30dp"
+            android:layout_marginBottom="@dimen/swipe_actions_bottom_space"
             android:paddingStart="32dp"
             android:paddingEnd="32dp"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -165,6 +182,7 @@
             <!-- Красная кнопка (слева) -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/btnDislike"
+                android:contentDescription="Пропустить питомца"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:clickable="true"
@@ -188,6 +206,7 @@
             <!-- Зеленая кнопка (справа) -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/btnLike"
+                android:contentDescription="Добавить питомца в избранное"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:clickable="true"

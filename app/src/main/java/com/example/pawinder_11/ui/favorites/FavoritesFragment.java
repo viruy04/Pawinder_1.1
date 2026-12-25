@@ -20,6 +20,7 @@ import com.bumptech.glide.Glide;
 import com.example.pawinder_11.BuildConfig;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Avatar;
 import com.example.pawinder_11.model.AvatarUpdateRequest;
 import com.example.pawinder_11.model.Pet;
@@ -30,6 +31,7 @@ import com.example.pawinder_11.ui.main.MainActivity;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
 import com.example.pawinder_11.utils.LanguageManager;
+import com.example.pawinder_11.utils.PlaceText;
 import com.example.pawinder_11.utils.SessionManager;
 import com.example.pawinder_11.utils.TranslationManager;
 import com.example.pawinder_11.utils.UiText;
@@ -254,7 +256,7 @@ public class FavoritesFragment extends Fragment {
             ImageView ivFavPhoto = item.findViewById(R.id.ivFavPhoto);
             View btnFavRemove = item.findViewById(R.id.btnFavRemove);
 
-            tvFavName.setText(pet.getName());
+            tvFavName.setText(TranslationManager.initialText(requireContext(), pet.getName()));
 
             Pet.Shelter shelter = pet.getShelter();
             StringBuilder shelterInfo = new StringBuilder();
@@ -262,19 +264,23 @@ public class FavoritesFragment extends Fragment {
                 if (shelter.getCity() != null
                         && shelter.getCity().getName() != null
                         && !shelter.getCity().getName().isBlank()) {
-                    shelterInfo.append(shelter.getCity().getName());
+                    shelterInfo.append(
+                            PlaceText.display(requireContext(), shelter.getCity().getName()));
                 }
                 if (shelter.getName() != null && !shelter.getName().isBlank()) {
                     if (shelterInfo.length() > 0) {
                         shelterInfo.append(" · ");
                     }
-                    shelterInfo.append(shelter.getName());
+                    shelterInfo.append(PlaceText.display(requireContext(), shelter.getName()));
                 }
                 if (shelter.getAddress() != null && !shelter.getAddress().isBlank()) {
                     if (shelterInfo.length() > 0) {
                         shelterInfo.append("\n");
                     }
-                    shelterInfo.append(tr("Адрес")).append(": ").append(shelter.getAddress());
+                    shelterInfo
+                            .append(tr("Адрес"))
+                            .append(": ")
+                            .append(PlaceText.display(requireContext(), shelter.getAddress()));
                 }
             }
             if (shelterInfo.length() > 0) {
@@ -284,7 +290,7 @@ public class FavoritesFragment extends Fragment {
                 tvFavShelterInfo.setVisibility(View.GONE);
             }
 
-            TranslationManager.translateText(
+            TranslationManager.translateForDisplay(
                     requireContext(),
                     pet.getName(),
                     new TranslationManager.TranslationCallback() {
@@ -303,11 +309,8 @@ public class FavoritesFragment extends Fragment {
                         }
                     });
 
-            String url = pet.getPhotoUrl();
+            String url = FeedLogic.resolvePhotoUrl(pet.getPhotoUrl(), ApiClient.baseUrl());
             if (url != null && !url.trim().isEmpty()) {
-                if (url.startsWith("/")) {
-                    url = "https://pawinder-server.onrender.com" + url;
-                }
                 Glide.with(this).load(url).centerCrop().into(ivFavPhoto);
             }
 

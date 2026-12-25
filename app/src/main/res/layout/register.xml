@@ -91,7 +91,8 @@
             <EditText
                 android:id="@+id/etLogin"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
                 android:layout_marginTop="2dp"
@@ -127,7 +128,8 @@
             <EditText
                 android:id="@+id/etEmail"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
                 android:layout_marginTop="2dp"
@@ -160,24 +162,35 @@
                 app:layout_constraintTop_toBottomOf="@id/etEmail"
                 app:layout_constraintStart_toStartOf="parent" />
 
-            <EditText
-                android:id="@+id/etPassword"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/passwordInput"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
+                app:boxBackgroundMode="none"
+                app:hintEnabled="false"
+                app:endIconMode="password_toggle"
+                app:endIconTint="@color/pw_input_hint"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
                 android:layout_marginTop="2dp"
-                android:background="@drawable/bg_input_field"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:hint="********"
-                android:textColorHint="@color/pw_input_hint"
-                android:textColor="@color/pw_input_text"
-                android:inputType="textPassword"
-                android:autofillHints="password"
                 app:layout_constraintTop_toBottomOf="@id/labelPassword"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <EditText
+                    android:id="@+id/etPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:hint="********"
+                    android:textColorHint="@color/pw_input_hint"
+                    android:textColor="@color/pw_input_text"
+                    android:inputType="textPassword"
+                    android:autofillHints="password" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- ===== Критерии пароля ===== -->
             <LinearLayout
@@ -188,9 +201,17 @@
                 android:layout_marginEnd="28dp"
                 android:layout_marginTop="8dp"
                 android:orientation="vertical"
-                app:layout_constraintTop_toBottomOf="@id/etPassword"
+                app:layout_constraintTop_toBottomOf="@id/passwordInput"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
+
+                <TextView
+                    android:id="@+id/tvPasswordError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="#B3261E"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tvCriteriaHeader"
@@ -207,7 +228,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="2dp"
-                    android:text="• От 8 символов"
+                    android:text="• От 8 до 45 символов"
                     android:textColor="@color/pw_input_hint"
                     android:textSize="13sp" />
 
@@ -273,25 +294,36 @@
                 app:layout_constraintTop_toBottomOf="@id/layoutPasswordCriteria"
                 app:layout_constraintStart_toStartOf="parent" />
 
-            <EditText
-                android:id="@+id/etPasswordRepeat"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/passwordRepeatInput"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
+                app:boxBackgroundMode="none"
+                app:hintEnabled="false"
+                app:endIconMode="password_toggle"
+                app:endIconTint="@color/pw_input_hint"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="28dp"
-                android:background="@drawable/bg_input_field"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:hint="********"
-                android:textColorHint="@color/pw_input_hint"
-                android:textColor="@color/pw_input_text"
-                android:inputType="textPassword"
-                android:autofillHints="password"
                 app:layout_constraintTop_toBottomOf="@id/labelPasswordRepeat"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <EditText
+                    android:id="@+id/etPasswordRepeat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:background="@drawable/bg_input_field"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:hint="********"
+                    android:textColorHint="@color/pw_input_hint"
+                    android:textColor="@color/pw_input_text"
+                    android:inputType="textPassword"
+                    android:autofillHints="password" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- ===== Кнопки "Back" и "Зарегистрироваться" ===== -->
             <com.google.android.material.button.MaterialButton
@@ -313,7 +345,7 @@
                 android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text=""
-                app:layout_constraintTop_toBottomOf="@id/etPasswordRepeat"
+                app:layout_constraintTop_toBottomOf="@id/passwordRepeatInput"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/btnRegister"
@@ -321,8 +353,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRegister"
-                android:layout_width="250dp"
-                android:layout_height="58dp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="58dp"
+                android:singleLine="false"
+                android:layout_marginStart="8dp"
                 android:layout_marginEnd="34dp"
                 android:layout_marginTop="28dp"
                 android:layout_marginBottom="32dp"
@@ -332,7 +367,7 @@
                 android:textAllCaps="false"
                 android:textColor="@color/pw_button_tan"
                 android:textSize="18sp"
-                app:layout_constraintTop_toBottomOf="@id/etPasswordRepeat"
+                app:layout_constraintTop_toBottomOf="@id/passwordRepeatInput"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/btnBack"
                 app:layout_constraintEnd_toEndOf="parent" />
@@ -353,10 +388,30 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <com.example.pawinder_11.ui.common.PawLoaderView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:contentDescription="Загрузка" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="16dp">
+
+            <com.example.pawinder_11.ui.common.PawLoaderView
+                android:id="@+id/registrationLoader"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/registrationLoadingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:text="Создаём профиль…"
+                android:textColor="@color/white"
+                android:textSize="16sp" />
+        </LinearLayout>
     </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

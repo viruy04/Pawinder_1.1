@@ -17,6 +17,7 @@ import com.example.pawinder_11.model.City;
 import com.example.pawinder_11.model.Country;
 import com.example.pawinder_11.model.Profile;
 import com.example.pawinder_11.utils.CustomToast;
+import com.example.pawinder_11.utils.ProfileName;
 import com.example.pawinder_11.utils.UiText;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -295,9 +296,16 @@ public class EditProfileDialog extends DialogFragment {
             showError("Пожалуйста, выберите город");
             return;
         }
+        String normalizedName = ProfileName.normalize(name.getText().toString());
+        if (!ProfileName.valid(normalizedName)) {
+            name.setError(
+                    tr("Имя: от 1 до 45 букв. Между буквами допустимы пробел, дефис и апостроф."));
+            name.requestFocus();
+            return;
+        }
         ((FavoritesFragment) requireParentFragment())
                 .saveProfile(
-                        name.getText().toString(),
+                        normalizedName,
                         surname.getText().toString(),
                         selection == NONE ? null : selection);
         dismiss();

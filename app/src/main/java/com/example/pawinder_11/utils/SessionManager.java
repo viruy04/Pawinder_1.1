@@ -2,6 +2,7 @@ package com.example.pawinder_11.utils;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.model.User;
 
 /** Хранит id вошедшего пользователя на устройстве. */
@@ -17,7 +18,9 @@ public class SessionManager {
     }
 
     public static void save(Context c, User user) {
+        ApiClient.signedIn();
         prefs(c).edit()
+                .putBoolean("serverSession", ApiClient.hasSession())
                 .putInt(KEY_USER_ID, user.getId())
                 .putString(KEY_NICKNAME, user.getNickname())
                 .apply();
@@ -43,10 +46,13 @@ public class SessionManager {
     }
 
     public static boolean isLoggedIn(Context c) {
-        return getUserId(c) != -1;
+        return !ApiClient.requiresSignIn()
+                && getUserId(c) != -1
+                && (!prefs(c).getBoolean("serverSession", false) || ApiClient.hasSession());
     }
 
     public static void logout(Context c) {
+        ApiClient.endSession();
         prefs(c).edit().clear().apply();
     }
 }

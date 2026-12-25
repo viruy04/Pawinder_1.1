@@ -48,6 +48,8 @@ public class LoadRetryTest {
         int userId = ThreadLocalRandom.current().nextInt(1000000000, Integer.MAX_VALUE);
         String userKey = "user_" + userId + "_";
         int previousUser = session.getInt("userId", -1);
+        boolean hadServerSession = session.contains("serverSession");
+        boolean previousServerSession = session.getBoolean("serverSession", false);
         String previousLanguage = LanguageManager.getLanguage(context);
         Field retrofit = ApiClient.class.getDeclaredField("retrofit");
         retrofit.setAccessible(true);
@@ -96,7 +98,8 @@ public class LoadRetryTest {
                         .client(client)
                         .addConverterFactory(GsonConverterFactory.create())
                         .build());
-        session.edit().putInt("userId", userId).commit();
+        // The intercepted fixture has no server session cookie.
+        session.edit().putBoolean("serverSession", false).putInt("userId", userId).commit();
         history.edit()
                 .putString(userKey + "filter_type", "Кошки")
                 .putStringSet(userKey + "swipe_seen_ids", Collections.singleton("82"))
@@ -165,6 +168,8 @@ public class LoadRetryTest {
             SharedPreferences.Editor restore = session.edit();
             if (previousUser == -1) restore.remove("userId");
             else restore.putInt("userId", previousUser);
+            if (hadServerSession) restore.putBoolean("serverSession", previousServerSession);
+            else restore.remove("serverSession");
             restore.commit();
             history.edit()
                     .remove(userKey + "filter_type")

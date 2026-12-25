@@ -187,7 +187,10 @@ public final class UiText {
         add("Регистрация", "Sign up");
         addOneWay("Почта", "Email");
         add("Повторите пароль", "Repeat password");
+        add("Показать или скрыть пароль", "Show or hide password");
+        add("Показать или скрыть повтор пароля", "Show or hide repeated password");
         add("Зарегистрироваться", "Create account");
+        add("Создаём профиль…", "Creating profile…");
         add("Введите логин", "Enter your login");
         add("Введите пароль", "Enter your password");
         add("Введите корректную почту", "Enter a valid email");
@@ -196,7 +199,19 @@ public final class UiText {
         add("Логотип Pawinder", "Pawinder logo");
         add("Логин или почта уже заняты", "Login or email is already taken");
         add("Требования к паролю:", "Password requirements:");
-        add("От 8 символов", "At least 8 characters");
+        add("От 8 до 45 символов", "8 to 45 characters");
+        add("Изменить фильтры", "Change filters");
+        add("Вы просмотрели все подходящие карточки", "You have viewed all matching pets");
+        add(
+                "Имя: от 1 до 45 букв. Между буквами допустимы пробел, дефис и апостроф.",
+                "Name: 1 to 45 characters. Use letters and internal spaces, hyphens or apostrophes.");
+        add("Контакты приюта", "Shelter contact");
+        add("Адрес", "Address");
+        add("Перевод…", "Translating…");
+        add("Перевод недоступен. Оригинал:", "Translation unavailable. Original:");
+        add("Контакты не указаны", "No contact information provided");
+        add("Пропустить питомца", "Skip pet");
+        add("Добавить питомца в избранное", "Add pet to favorites");
         add("Заглавная буква", "Uppercase letter");
         add("Цифра", "Digit");
         add("Спецсимвол (!@#...)", "Special character (!@#...)");

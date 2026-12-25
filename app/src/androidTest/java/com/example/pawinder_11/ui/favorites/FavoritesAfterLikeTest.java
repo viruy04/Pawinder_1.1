@@ -45,6 +45,8 @@ public class FavoritesAfterLikeTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         SharedPreferences session = context.getSharedPreferences("session", Context.MODE_PRIVATE);
         int previousUser = session.getInt("userId", -1);
+        boolean hadServerSession = session.contains("serverSession");
+        boolean previousServerSession = session.getBoolean("serverSession", false);
         int previousAvatar = session.getInt("avatarId", -1);
         String previousLanguage = LanguageManager.getLanguage(context);
         Field retrofit = ApiClient.class.getDeclaredField("retrofit");
@@ -101,7 +103,12 @@ public class FavoritesAfterLikeTest {
                         .client(client)
                         .addConverterFactory(GsonConverterFactory.create())
                         .build());
-        session.edit().putInt("userId", userId).remove("avatarId").commit();
+        // The intercepted fixture has no server session cookie.
+        session.edit()
+                .putBoolean("serverSession", false)
+                .putInt("userId", userId)
+                .remove("avatarId")
+                .commit();
         LanguageManager.setLanguage(context, "ru");
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
@@ -135,7 +142,7 @@ public class FavoritesAfterLikeTest {
                     a ->
                             textEquals(
                                     a.findViewById(R.id.tvFavShelterInfo),
-                                    "Address: Тестовая улица, 7"));
+                                    "Address: Testovaya ulitsa, 7"));
             switchLanguage(scenario, "ru");
             waitFor(
                     scenario,
@@ -150,6 +157,8 @@ public class FavoritesAfterLikeTest {
             else restore.putInt("userId", previousUser);
             if (previousAvatar == -1) restore.remove("avatarId");
             else restore.putInt("avatarId", previousAvatar);
+            if (hadServerSession) restore.putBoolean("serverSession", previousServerSession);
+            else restore.remove("serverSession");
             restore.commit();
             LanguageManager.setLanguage(context, previousLanguage);
         }

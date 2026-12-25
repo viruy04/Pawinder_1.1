@@ -1,20 +1,18 @@
 package com.example.pawinder_11.ui.swipe;
 
-import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
@@ -27,12 +25,16 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
 import com.example.pawinder_11.api.ApiClient;
+import com.example.pawinder_11.logic.feed.FeedLogic;
 import com.example.pawinder_11.model.Pet;
 import com.example.pawinder_11.ui.pet.PetDetailsActivity;
 import com.example.pawinder_11.utils.CustomToast;
@@ -60,8 +62,6 @@ import retrofit2.Response;
 
 public class SwipeFragment extends Fragment {
 
-    private static final int TAP_SLOP_PX = 15;
-    private static final int SWIPE_THRESHOLD_PX = 250;
     private static final int PETS_PAGE_SIZE = 30;
     private static final int MAX_PET_PAGES = 100;
     private static final int AGE_GROUP_FIRST_YEAR = 1;
@@ -78,9 +78,10 @@ public class SwipeFragment extends Fragment {
 
     private View progressBar;
     private View contentContainer;
-    private CardView petCardView;
+    private SwipeCardView petCardView;
 
     private ImageView ivPetPhoto;
+    private ScrollView swipeCardText;
     private TextView tvPetName;
     private TextView tvPetDescription;
 
@@ -99,7 +100,7 @@ public class SwipeFragment extends Fragment {
     private View btnSwipeFilters;
     private View btnSmartMode;
     private TextView tvSwipeEmpty;
-    private View btnRestartSwipes;
+    private MaterialButton btnRestartSwipes;
     private View btnRetrySwipe;
     private boolean catalogLoading;
     private String catalogError;
@@ -118,12 +119,6 @@ public class SwipeFragment extends Fragment {
     private String selectedActivity = FILTER_ANY_FEMININE;
 
     private String currentPhotoUrl = ""; // Для хранения текущей ссылки на фото
-    private boolean longPressTriggered = false;
-
-    // Переменные для свайпа
-    private float dX;
-    private float startX;
-    private float startY;
 
     public SwipeFragment() {
         super(R.layout.fragment_swipe);
@@ -141,12 +136,28 @@ public class SwipeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        int padding = view.getPaddingTop();
+        ViewCompat.setOnApplyWindowInsetsListener(
+                view,
+                (v, insets) -> {
+                    Insets bars =
+                            insets.getInsets(
+                                    WindowInsetsCompat.Type.statusBars()
+                                            | WindowInsetsCompat.Type.displayCutout());
+                    v.setPadding(
+                            padding + bars.left, padding + bars.top, padding + bars.right, padding);
+                    return insets;
+                });
+        ViewCompat.requestApplyInsets(view);
 
         progressBar = view.findViewById(R.id.progressBar);
         contentContainer = view.findViewById(R.id.contentContainer);
         petCardView = view.findViewById(R.id.petCardView);
 
         ivPetPhoto = view.findViewById(R.id.ivPetPhoto);
+        swipeCardText = view.findViewById(R.id.swipeCardText);
+        configureLandscapeCard(view);
+        swipeCardText.getChildAt(0).setOnClickListener(v -> openCurrentPetDetails());
         tvPetName = view.findViewById(R.id.tvPetName);
         tvPetDescription = view.findViewById(R.id.tvPetDescription);
         btnSwipeFilters = view.findViewById(R.id.btnSwipeFilters);
@@ -166,6 +177,10 @@ public class SwipeFragment extends Fragment {
         btnSwipeFilters.setOnClickListener(v -> showFiltersDialog());
         btnSmartMode.setOnClickListener(v -> showSmartModeDialog());
         btnRestartSwipes.setOnClickListener(v -> {
+            if (!hasSkippedMatches()) {
+                showFiltersDialog();
+                return;
+            }
             if (smartPrefs != null) {
                 // Повторно показываем только пропущенных; лайкнутые остаются исключёнными.
                 smartPrefs.edit().remove(historyKey(SWIPE_SEEN_IDS_KEY)).apply();
@@ -185,6 +200,18 @@ public class SwipeFragment extends Fragment {
         contentContainer.setVisibility(View.GONE);
 
         loadPetsFromApi();
+    }
+
+    private void configureLandscapeCard(View view) {
+        if (getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE)
+            return;
+        LinearLayout content = view.findViewById(R.id.swipeCardContent);
+        content.setOrientation(LinearLayout.HORIZONTAL);
+        ivPetPhoto.setLayoutParams(
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f));
+        swipeCardText.setLayoutParams(
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        ivPetPhoto.setScaleType(ImageView.ScaleType.FIT_CENTER);
     }
 
     // Clear the previous error and retry action when starting a fresh catalog.
@@ -313,6 +340,7 @@ public class SwipeFragment extends Fragment {
 
     private void appendNewSwipePets(List<Pet> pagePets) {
         if (!isAdded() || pagePets == null || pagePets.isEmpty()) return;
+        boolean wasEmpty = petList.isEmpty();
         Set<String> existing = new HashSet<>();
         for (Pet pet : allPets) existing.add(String.valueOf(pet.getId()));
         for (Pet pet : pagePets) {
@@ -324,7 +352,9 @@ public class SwipeFragment extends Fragment {
                 petList.add(pet);
             }
         }
-        if (!petList.isEmpty() && currentIndex >= petList.size()) {
+        // Не перерисовываем текущую карточку: новые варианты добавляются в конец очереди.
+        // Если первая страница не дала подходящих питомцев, показываем найденные на следующих.
+        if (!petList.isEmpty() && (wasEmpty || currentIndex >= petList.size())) {
             currentIndex = 0;
             showCurrentPetOrEmpty();
         }
@@ -506,7 +536,13 @@ public class SwipeFragment extends Fragment {
                         },
                         selectedAge);
         FilterDropdown breedSpinner =
-                addFilterSpinner(form, "Порода", getBreedOptions(), selectedBreed);
+                addFilterSpinner(
+                        form,
+                        "Порода",
+                        getBreedOptions(typeSpinner.getSelectedItem()),
+                        selectedBreed);
+        typeSpinner.onSelection =
+                () -> breedSpinner.updateOptions(getBreedOptions(typeSpinner.getSelectedItem()));
         FilterDropdown activitySpinner =
                 addFilterSpinner(
                         form,
@@ -587,10 +623,12 @@ public class SwipeFragment extends Fragment {
         explanationParams.topMargin = dpToPx(8);
         content.addView(explanation, explanationParams);
 
+        ScrollView scroll = new ScrollView(requireContext());
+        scroll.addView(content);
         AlertDialog dialog =
                 new AlertDialog.Builder(requireContext(), R.style.Theme_Pawinder_Dialog)
                         .setTitle(tr("Умный подбор"))
-                        .setView(content)
+                        .setView(scroll)
                         .setNegativeButton(tr("Закрыть"), null)
                         .setNeutralButton(tr("Сбросить"), null)
                         .setPositiveButton(tr("Сохранить"), null)
@@ -803,13 +841,13 @@ public class SwipeFragment extends Fragment {
     /** Кастомный выпадающий список без системного Spinner popup и затемнения окна. */
     private final class FilterDropdown extends LinearLayout {
         private final TextView valueView;
-        private final String[] options;
+        private String[] options;
+        private Runnable onSelection;
         private String selectedValue;
         private PopupWindow popupWindow;
 
         FilterDropdown(String[] options, String selected) {
             super(requireContext());
-            this.options = options != null ? options.clone() : null;
             this.selectedValue = selected;
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
@@ -825,8 +863,7 @@ public class SwipeFragment extends Fragment {
             valueView.setTextSize(15);
             valueView.setSingleLine(true);
             valueView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            // ИСПРАВЛЕНИЕ: Перевод текущего выбранного значения фильтра
-            valueView.setText(tr(selectedValue));
+            updateOptions(options);
             LayoutParams textParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
             addView(valueView, textParams);
 
@@ -837,6 +874,13 @@ public class SwipeFragment extends Fragment {
             arrow.setGravity(Gravity.CENTER);
             addView(arrow, new LayoutParams(dpToPx(24), LayoutParams.MATCH_PARENT));
             setOnClickListener(v -> showOptions());
+        }
+
+        void updateOptions(String... choices) {
+            options = choices.clone();
+            if (!java.util.Arrays.asList(options).contains(selectedValue))
+                selectedValue = options[0];
+            valueView.setText(tr(selectedValue));
         }
 
         String getSelectedItem() {
@@ -855,7 +899,6 @@ public class SwipeFragment extends Fragment {
 
             for (String option : options) {
                 TextView item = new TextView(requireContext());
-                // ИСПРАВЛЕНИЕ: Перевод опций в выпадающем списке
                 item.setText(tr(option));
                 item.setTextSize(15);
                 item.setTextColor(Color.parseColor("#3B2A1A"));
@@ -873,8 +916,8 @@ public class SwipeFragment extends Fragment {
 
                 item.setOnClickListener(v -> {
                     selectedValue = option;
-                    // ИСПРАВЛЕНИЕ: Перевод выбранной опции при клике
                     valueView.setText(tr(option));
+                    if (onSelection != null) onSelection.run();
                     if (popupWindow != null) {
                         popupWindow.dismiss();
                     }
@@ -944,6 +987,7 @@ public class SwipeFragment extends Fragment {
         parent.addView(title, titleParams);
 
         FilterDropdown dropdown = new FilterDropdown(options, selected);
+        dropdown.setContentDescription(tr(label));
         LinearLayout.LayoutParams dropdownParams =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48));
         dropdownParams.topMargin = dpToPx(3);
@@ -951,10 +995,12 @@ public class SwipeFragment extends Fragment {
         return dropdown;
     }
 
-    private String[] getBreedOptions() {
+    private String[] getBreedOptions(String type) {
         Set<String> breeds = new LinkedHashSet<>();
         for (Pet pet : allPets) {
-            if (pet.getBreed() != null && !pet.getBreed().trim().isEmpty()) {
+            if (matchesType(pet, type)
+                    && pet.getBreed() != null
+                    && !pet.getBreed().trim().isEmpty()) {
                 breeds.add(pet.getBreed().trim());
             }
         }
@@ -1038,6 +1084,16 @@ public class SwipeFragment extends Fragment {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
+    private boolean hasSkippedMatches() {
+        Set<String> seen = readIdSet(SWIPE_SEEN_IDS_KEY);
+        Set<String> liked = readIdSet(SWIPE_LIKED_IDS_KEY);
+        for (Pet pet : allPets) {
+            String id = String.valueOf(pet.getId());
+            if (seen.contains(id) && !liked.contains(id) && matchesSwipeFilters(pet)) return true;
+        }
+        return false;
+    }
+
     private void showCurrentPetOrEmpty() {
         if (petList == null || petList.isEmpty()) {
             progressBar.setVisibility(catalogLoading ? View.VISIBLE : View.GONE);
@@ -1045,16 +1101,22 @@ public class SwipeFragment extends Fragment {
             petCardView.setVisibility(View.GONE);
             View buttons = contentContainer.findViewById(R.id.buttonsLayout);
             if (buttons != null) buttons.setVisibility(View.GONE);
+            boolean skipped = hasSkippedMatches();
             String message =
                     catalogError != null
                             ? catalogError
                             : allPets.isEmpty()
                                     ? "Список питомцев пуст"
-                                    : "Питомцы закончились или не подходят под фильтры.";
+                                    : allPets.stream().anyMatch(this::matchesSwipeFilters)
+                                            ? "Вы просмотрели все подходящие карточки"
+                                            : "Нет питомцев по выбранным фильтрам";
             tvSwipeEmpty.setTextColor(catalogError == null ? 0xFF666666 : Color.BLACK);
             tvSwipeEmpty.setText(tr(message));
+            btnRestartSwipes.setText(
+                    tr(skipped ? "Показать пропущенных снова" : "Изменить фильтры"));
             tvSwipeEmpty.setVisibility(catalogLoading ? View.GONE : View.VISIBLE);
-            btnRetrySwipe.setVisibility(catalogError == null ? View.GONE : View.VISIBLE);
+            btnRetrySwipe.setVisibility(
+                    !catalogLoading && catalogError != null ? View.VISIBLE : View.GONE);
             btnRestartSwipes.setVisibility(
                     !catalogLoading && catalogError == null && !allPets.isEmpty()
                             ? View.VISIBLE
@@ -1071,21 +1133,26 @@ public class SwipeFragment extends Fragment {
     }
 
     private void displayPet(Pet pet) {
+        swipeCardText.scrollTo(0, 0);
+        // Карточку показываем сразу: сетевой перевод не должен блокировать фотографии.
         displayRequestToken++;
         final int requestToken = displayRequestToken;
         petCardView.animate().cancel();
+        isSwiping = false;
+        petCardView.setSwipeEnabled(true);
         petCardView.setTranslationX(0f);
         petCardView.setTranslationY(0f);
         petCardView.setRotation(0f);
         petCardView.setAlpha(1f);
         progressBar.setVisibility(View.GONE);
         contentContainer.setVisibility(View.VISIBLE);
-        tvPetName.setText(pet.getName() == null ? "" : pet.getName());
-        tvPetDescription.setText(pet.getDescription() == null ? "" : pet.getDescription());
+        tvPetName.setText(TranslationManager.initialText(requireContext(), pet.getName()));
+        tvPetDescription.setText(
+                TranslationManager.initialText(requireContext(), pet.getDescription()));
         petCardView.setAlpha(0f);
         petCardView.animate().alpha(1f).setDuration(150).start();
 
-        TranslationManager.translateText(
+        TranslationManager.translateForDisplay(
                 requireContext(),
                 pet.getName(),
                 new TranslationManager.TranslationCallback() {
@@ -1100,7 +1167,7 @@ public class SwipeFragment extends Fragment {
                     public void onError(Throwable t) {}
                 });
 
-        TranslationManager.translateText(
+        TranslationManager.translateForDisplay(
                 requireContext(),
                 pet.getDescription(),
                 new TranslationManager.TranslationCallback() {
@@ -1115,22 +1182,24 @@ public class SwipeFragment extends Fragment {
                     public void onError(Throwable t) {}
                 });
 
-        String photoUrl = pet.getPhotoUrl();
+        String photoUrl = FeedLogic.resolvePhotoUrl(pet.getPhotoUrl(), ApiClient.baseUrl());
         if (photoUrl != null && !photoUrl.trim().isEmpty()) {
-            if (photoUrl.startsWith("/")) {
-                photoUrl = "https://pawinder-server.onrender.com/" + photoUrl;
-            }
             final String loadedPhotoUrl = photoUrl.trim();
             currentPhotoUrl = loadedPhotoUrl;
             ivPetPhoto.setImageResource(R.drawable.pet_plug);
-            Glide.with(ivPetPhoto)
-                    .load(loadedPhotoUrl)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .placeholder(R.drawable.pet_plug)
-                    .fallback(R.drawable.pet_plug)
-                    .error(R.drawable.pet_plug)
-                    .centerCrop()
-                    .into(ivPetPhoto);
+            RequestBuilder<Drawable> photoRequest =
+                    Glide.with(ivPetPhoto)
+                            .load(loadedPhotoUrl)
+                            .diskCacheStrategy(DiskCacheStrategy.ALL)
+                            .placeholder(R.drawable.pet_plug)
+                            .fallback(R.drawable.pet_plug)
+                            .error(R.drawable.pet_plug);
+            if (ivPetPhoto.getScaleType() == ImageView.ScaleType.FIT_CENTER) {
+                photoRequest = photoRequest.fitCenter();
+            } else {
+                photoRequest = photoRequest.centerCrop();
+            }
+            photoRequest.into(ivPetPhoto);
         } else {
             currentPhotoUrl = "";
             ivPetPhoto.setImageResource(R.drawable.pet_plug);
@@ -1198,95 +1267,31 @@ public class SwipeFragment extends Fragment {
         return (int) (dp * getResources().getDisplayMetrics().density);
     }
 
-    private boolean isTouchInsideView(View view, MotionEvent event) {
-        if (view == null) return false;
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        int x = location[0];
-        int y = location[1];
-        return event.getRawX() >= x
-                && event.getRawX() <= (x + view.getWidth())
-                && event.getRawY() >= y
-                && event.getRawY() <= (y + view.getHeight());
+    private void setupSwipeAndLongPressGesture() {
+        petCardView.setOnSwipeListener(this::swipeCard);
+        petCardView.setOnClickListener(v -> openCurrentPetDetails());
+        ivPetPhoto.setOnClickListener(v -> {
+            if (!currentPhotoUrl.isEmpty()) showFullImageDialog(currentPhotoUrl);
+        });
+        ivPetPhoto.setOnLongClickListener(v -> {
+            if (currentPhotoUrl.isEmpty()) return false;
+            showFullImageDialog(currentPhotoUrl);
+            return true;
+        });
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    private void setupSwipeAndLongPressGesture() {
-        final Handler handler = new Handler(Looper.getMainLooper());
-        final Runnable longPressRunnable =
-                () -> {
-                    if (!currentPhotoUrl.isEmpty()) {
-                        longPressTriggered = true;
-                        showFullImageDialog(currentPhotoUrl);
-                    }
-                };
-
-        petCardView.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                    longPressTriggered = false;
-                    dX = v.getX() - event.getRawX();
-                    startX = event.getRawX();
-                    startY = event.getRawY();
-
-                    handler.postDelayed(longPressRunnable, 500);
-                    return true;
-
-                case MotionEvent.ACTION_MOVE:
-                    float deltaXMove = Math.abs(event.getRawX() - startX);
-                    float deltaYMove = Math.abs(event.getRawY() - startY);
-
-                    if (deltaXMove > TAP_SLOP_PX || deltaYMove > TAP_SLOP_PX) {
-                        handler.removeCallbacks(longPressRunnable);
-                    }
-
-                    float newX = event.getRawX() + dX;
-                    v.setTranslationX(newX);
-                    v.setRotation(newX / 25f);
-                    return true;
-
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    handler.removeCallbacks(longPressRunnable);
-
-                    float deltaX = event.getRawX() - startX;
-                    float deltaY = event.getRawY() - startY;
-                    if (longPressTriggered) {
-                        longPressTriggered = false;
-                    } else if (Math.abs(deltaX) < TAP_SLOP_PX && Math.abs(deltaY) < TAP_SLOP_PX) {
-                        if (isTouchInsideView(ivPetPhoto, event)) {
-                            if (!currentPhotoUrl.isEmpty()) {
-                                showFullImageDialog(currentPhotoUrl);
-                            }
-                        } else if (petList != null && currentIndex < petList.size()) {
-                            Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
-                            intent.putExtra(
-                                    PetDetailsActivity.EXTRA_PET_ID,
-                                    petList.get(currentIndex).getId());
-                            startActivity(intent);
-                        }
-                    } else if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
-                        swipeCard(deltaX > 0);
-                    } else {
-                        v.animate()
-                                .translationX(0)
-                                .translationY(0)
-                                .rotation(0)
-                                .setDuration(200)
-                                .start();
-                    }
-                    return true;
-
-                default:
-                    return false;
-            }
-        });
+    private void openCurrentPetDetails() {
+        if (petList == null || currentIndex >= petList.size()) return;
+        Intent intent = new Intent(requireContext(), PetDetailsActivity.class);
+        intent.putExtra(PetDetailsActivity.EXTRA_PET_ID, petList.get(currentIndex).getId());
+        startActivity(intent);
     }
 
     private void swipeCard(boolean isRight) {
         if (isSwiping || petList == null || petList.isEmpty() || currentIndex >= petList.size())
             return;
         isSwiping = true;
+        petCardView.setSwipeEnabled(false);
 
         if (isRight) {
             markCurrentPetSeen(true);
@@ -1305,6 +1310,7 @@ public class SwipeFragment extends Fragment {
                 .withEndAction(() -> {
                     showNextPet();
                     isSwiping = false;
+                    petCardView.setSwipeEnabled(true);
                 })
                 .start();
     }

@@ -8,16 +8,14 @@ plugins {
     id("com.diffplug.spotless") version "8.11.0"
 }
 
-val serverBaseUrl: String = providers
-    .gradleProperty("pawinder.serverBaseUrl")
-    .orElse("https://pawinder-server.onrender.com/")
-    .get()
+val configuredServerBaseUrl = providers.gradleProperty("pawinder.serverBaseUrl").orNull
+val serverBaseUrl = configuredServerBaseUrl.orEmpty()
 
 val validServerUrl = serverBaseUrl.matches(
     Regex("""https?://[A-Za-z0-9.-]+(:[0-9]+)?(/.*)?""")
 )
 
-if (!validServerUrl || !serverBaseUrl.endsWith("/")) {
+if (configuredServerBaseUrl != null && (!validServerUrl || !serverBaseUrl.endsWith("/"))) {
     throw GradleException(
         "Invalid pawinder.serverBaseUrl: expected an HTTP(S) URL with a trailing slash"
     )

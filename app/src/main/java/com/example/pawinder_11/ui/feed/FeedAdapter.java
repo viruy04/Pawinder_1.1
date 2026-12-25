@@ -14,8 +14,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.pawinder_11.R;
+import com.example.pawinder_11.api.ApiClient;
 import com.example.pawinder_11.logic.feed.FeedLogicProvider;
 import com.example.pawinder_11.model.Pet;
+import com.example.pawinder_11.utils.PetAge;
 import com.example.pawinder_11.utils.TranslationManager;
 import java.util.List;
 
@@ -40,52 +42,29 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
     @Override
     public void onBindViewHolder(@NonNull FeedViewHolder holder, int position) {
         Pet pet = petList.get(position);
-        String petName = pet.getName();
+        String petName = pet.getName() == null ? "" : pet.getName();
+        holder.tvAge.setText(PetAge.format(context, pet.getBirthday()));
+        holder.tvAge.setVisibility(
+                pet.getBirthday() == null || pet.getBirthday().trim().isEmpty()
+                        ? View.GONE
+                        : View.VISIBLE);
+        String description = pet.getDescription();
+        bindTranslated(holder.tvDescription, description);
+        holder.tvDescription.setVisibility(
+                description == null || description.trim().isEmpty() ? View.GONE : View.VISIBLE);
 
         // Карточки ленты не открывают подробную анкету по нажатию.
         holder.itemView.setOnClickListener(null);
 
-        holder.tvName.setTag(petName);
+        bindTranslated(holder.tvName, petName);
+        holder.progressBarItem.setVisibility(View.GONE);
+        holder.tvName.setVisibility(View.VISIBLE);
+        holder.ivPhoto.setVisibility(View.VISIBLE);
+        holder.ivPhotoBg.setVisibility(View.VISIBLE);
 
-        // 1. Включаем прогресс-бар, скрываем и текст, и обе картинки
-        holder.progressBarItem.setVisibility(View.VISIBLE);
-        holder.tvName.setVisibility(View.INVISIBLE);
-        holder.ivPhoto.setVisibility(View.INVISIBLE);
-        holder.ivPhotoBg.setVisibility(View.INVISIBLE);
-
-        // 2. Запускаем перевод через DeepL
-        TranslationManager.translateText(
-                context,
-                petName,
-                new TranslationManager.TranslationCallback() {
-                    @Override
-                    public void onSuccess(String translatedText) {
-                        if (petName.equals(holder.tvName.getTag())) {
-                            holder.tvName.setText(translatedText);
-                            holder.progressBarItem.setVisibility(View.GONE);
-                            holder.tvName.setVisibility(View.VISIBLE);
-                            holder.ivPhoto.setVisibility(View.VISIBLE);
-                            holder.ivPhotoBg.setVisibility(View.VISIBLE);
-                        }
-                    }
-
-                    @Override
-                    public void onError(Throwable t) {
-                        if (petName.equals(holder.tvName.getTag())) {
-                            holder.tvName.setText(petName);
-                            holder.progressBarItem.setVisibility(View.GONE);
-                            holder.tvName.setVisibility(View.VISIBLE);
-                            holder.ivPhoto.setVisibility(View.VISIBLE);
-                            holder.ivPhotoBg.setVisibility(View.VISIBLE);
-                        }
-                    }
-                });
-
-        // 3. Glide загружает картинку в фоне (пока крутится прогресс-бар перевода)
         String photoUrl =
                 FeedLogicProvider.getInstance()
-                        .resolvePhotoUrl(
-                                pet.getPhotoUrl(), "https://pawinder-server.onrender.com/");
+                        .resolvePhotoUrl(pet.getPhotoUrl(), ApiClient.baseUrl());
         if (photoUrl != null) {
             Glide.with(context)
                     .load(photoUrl)
@@ -108,6 +87,28 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
         }
     }
 
+    private void bindTranslated(TextView target, String input) {
+        String original = input == null ? "" : input;
+        Object token = new Object();
+        target.setTag(token);
+        target.setText(TranslationManager.initialText(context, original));
+        if (original.isEmpty()) return;
+        TranslationManager.translateForDisplay(
+                context,
+                original,
+                new TranslationManager.TranslationCallback() {
+                    @Override
+                    public void onSuccess(String translated) {
+                        if (token == target.getTag()) target.setText(translated);
+                    }
+
+                    @Override
+                    public void onError(Throwable error) {
+                        if (token == target.getTag()) target.setText(original);
+                    }
+                });
+    }
+
     @Override
     public int getItemCount() {
         return petList.size();
@@ -117,12 +118,16 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.FeedViewHolder
         ImageView ivPhoto;
         ImageView ivPhotoBg;
         TextView tvName;
+        TextView tvAge;
+        TextView tvDescription;
         ProgressBar progressBarItem; // Объявляем ProgressBar
 
         public FeedViewHolder(@NonNull View itemView) {
             super(itemView);
             ivPhoto = itemView.findViewById(R.id.ivFeedPhoto);
             ivPhotoBg = itemView.findViewById(R.id.ivFeedPhotoBg);
+            tvAge = itemView.findViewById(R.id.tvFeedAge);
+            tvDescription = itemView.findViewById(R.id.tvFeedDescription);
             tvName = itemView.findViewById(R.id.tvFeedName);
             progressBarItem = itemView.findViewById(R.id.progressBarItem); // Инициализируем
         }
